@@ -2,6 +2,8 @@
 
 Um mod do [Herdr](https://herdr.dev) que mostra em uma tela quanto você já usou do limite de cada conta do Claude Code e o que andou fazendo no GitHub.
 
+<img width="1603" height="939" alt="image" src="https://github.com/user-attachments/assets/704de53c-860e-475d-93da-b25684c6e906" />
+
 ![Dashboard com uso das contas, dias trabalhados e pull requests](preview.png)
 
 ![Lista de repositórios com filtro por dono e busca](docs/repositorios.png)
