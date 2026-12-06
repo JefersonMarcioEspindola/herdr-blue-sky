@@ -1,9 +1,10 @@
 // Derivado do mod `changes` do Herdr (Apache-2.0, veja NOTICE). Mudanças: três modos de ver o diff
 // (o que ainda não foi commitado, a branch inteira contra a base, o último commit), cabeçalho do arquivo
-// com navegação entre arquivos (‹ ›, ou as setas) e textos em português.
+// com navegação entre arquivos (‹ ›, ou as setas), o diff de um commit escolhido no grafo da aba Branch
+// e textos em português.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, shared } from "herdr";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -61,9 +62,23 @@ const SCOPES = [
   ["branch", "Branch", "Tudo o que esta branch mudou desde a base (main, master ou develop), já commitado"],
   ["last", "Último commit", "O que o último commit mudou"],
 ];
-const scope = () => { const s = localStorage.getItem("changes.scope"); return SCOPES.some(([id]) => id === s) ? s : "work"; };
+const scope = () => {
+  const s = localStorage.getItem("changes.scope");
+  return s === "commit" && localStorage.getItem("changes.commitHash") ? "commit" : SCOPES.some(([id]) => id === s) ? s : "work";
+};
+const pickedHash = () => localStorage.getItem("changes.commitHash") ?? "";
+// A aba Branch guarda o commit clicado em shared("changes.commit"); aqui ele vira o modo "commit".
+// `at` evita reaplicar o mesmo clique depois (ou ao reabrir o app).
+function applyPick() {
+  const pick = shared("changes.commit");
+  if (!pick?.at || !/^[0-9a-f]{7,64}$/.test(pick.hash ?? "") || String(pick.at) === localStorage.getItem("changes.commitSeen")) return;
+  localStorage.setItem("changes.commitSeen", String(pick.at));
+  localStorage.setItem("changes.commitHash", pick.hash);
+  localStorage.setItem("changes.scope", "commit");
+}
+const scopeChips = () => scope() === "commit" ? [...SCOPES, ["commit", `Commit ${pickedHash().slice(0, 7)}`, "O commit escolhido no grafo da aba Branch"]] : SCOPES;
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"; // o "antes" de um primeiro commit
-const key = () => JSON.stringify([location(), scope()]);
+const key = () => JSON.stringify([location(), scope(), scope() === "commit" ? pickedHash() : null]);
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie):
 // the folder watch would see it, and every refresh would start the next one.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
@@ -116,6 +131,8 @@ export default class Changes extends View {
   }
 
   refreshIfDue(cx) {
+    applyPick();
+    if (this.context && key() !== this.context.key) return this.refresh(cx);
     const active = window()?.active !== false, context = this.context;
     const refocused = active && this.windowActive === false;
     this.windowActive = active;
@@ -270,11 +287,20 @@ export default class Changes extends View {
     const git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
     const out = async (args) => { const r = await git(args); return r.code === 0 ? r.stdout.trim() : null; };
     const head = await out(["rev-parse", "--verify", "-q", "HEAD"]);
-    let from = null, label = "", note = null;
+    let from = null, to = head, label = "", short = "", note = null;
     if (!head) note = "Este repositório ainda não tem commits.";
-    else if (scope() === "last") {
+    else if (scope() === "commit") {
+      to = await out(["rev-parse", "--verify", "-q", `${pickedHash()}^{commit}`]);
+      if (!to) note = "Este commit não está neste repositório. Clique em outro no grafo da aba Branch.";
+      else {
+        from = (await out(["rev-parse", "--verify", "-q", `${to}^`])) ?? EMPTY_TREE;
+        label = (await out(["log", "-1", "--format=%h %s", to])) ?? "";
+        short = label.split(" ")[0];
+      }
+    } else if (scope() === "last") {
       from = (await out(["rev-parse", "--verify", "-q", "HEAD~1"])) ?? EMPTY_TREE;
       label = (await out(["log", "-1", "--format=%h %s"])) ?? "";
+      short = label.split(" ")[0];
     } else {
       const names = [];
       const origin = await out(["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"]);
@@ -296,8 +322,8 @@ export default class Changes extends View {
     const files = [];
     if (from) {
       const [names, nums] = await Promise.all([
-        git(["diff", "--name-status", "-z", "--no-renames", from, head]),
-        git(["diff", "--numstat", "-z", "--no-renames", from, head]),
+        git(["diff", "--name-status", "-z", "--no-renames", from, to]),
+        git(["diff", "--numstat", "-z", "--no-renames", from, to]),
       ]);
       for (const r of [names, nums]) if (r.code !== 0) throw new Error(r.stderr);
       const stats = {};
@@ -313,7 +339,7 @@ export default class Changes extends View {
     }
     if (!this.current(context)) return;
     this.root = root; this.on = on; this.hasHead = true; this.error = null;
-    this.range = from ? { from, to: head, label } : null; this.rangeNote = note;
+    this.range = from ? { from, to, label, short } : null; this.rangeNote = note;
     this.files = files.slice(0, 1000); this.limited = files.length > 1000;
     if (this.open && !this.files.some((f) => f.path === this.open)) { this.open = null; this.setLines([]); }
     if (!this.open && !this.closed && this.files.length) this.open = this.files[0].path;
@@ -384,6 +410,7 @@ export default class Changes extends View {
   }
 
   render(cx) {
+    applyPick();
     if (key() !== this.context?.key) this.refresh(cx);
     else this.refreshIfDue(cx);
     const t = theme(), size = settings().font_size, add = this.files.reduce((n, f) => n + f.add, 0), del = this.files.reduce((n, f) => n + f.del, 0);
@@ -398,11 +425,12 @@ export default class Changes extends View {
         .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} arquivos`))
         .child(div().flex_1()).child(div().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().text_size(11).text_color(t.ansi1).child(`−${del}`)))
       .child(h_flex().flex_none().h(34).px(10).gap(2).items_center().border_b(1).border_color(t.border)
-        .children(SCOPES.map(([id, label, tip]) => div().id(`scope-${id}`).h(24).px(9).flex_none().flex().items_center().rounded(6).text_size(11.5).cursor_pointer().tooltip(tip)
+        .children(scopeChips().map(([id, label, tip]) => div().id(`scope-${id}`).h(24).px(9).flex_none().flex().items_center().rounded(6).text_size(11.5).cursor_pointer().tooltip(tip)
           .text_color(scope() === id ? t.foreground : t.muted).when(scope() === id, (e) => e.bg(t.selected))
           .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setScope(id, cx)).child(label)))
         .child(div().flex_1().min_w(0))
-        .when(Boolean(this.range?.label), (e) => e.child(div().max_w(260).min_w(0).truncate().text_size(11).text_color(t.dim).child(this.range.label))))
+        .when(Boolean(this.range?.label), (e) => e.child(div().max_w(260).min_w(0).truncate().text_size(11).text_color(t.dim)
+          .child(shared("names.hidden") === true && this.range.short ? this.range.short : this.range.label))))
       // overflow_y_scrollbar() wraps the list, so its flex sizing never reached the panel's layout.
       .child(div().flex_1().min_h(44).max_h(this.files.length * 28 + 12).relative().border_b(1).border_color(t.border)
         .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {

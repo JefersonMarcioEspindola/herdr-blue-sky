@@ -2,7 +2,7 @@
 
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { theme, layout, spaces, focused, exec, shared, checking, appHome } from "herdr";
+import { theme, layout, spaces, focused, exec, shared, setShared, run, checking, appHome } from "herdr";
 import * as fs from "fs/promises";
 import * as alias from "./alias.js";
 import config from "./config.js";
@@ -108,13 +108,21 @@ export default class FactoryGit extends View {
       .child(div().text_size(11).text_color(failed ? t.blocked : t.muted).child([state, review, ci].filter(Boolean).join(" · ")));
   }
 
+  // Clicar num commit guarda qual é e abre a aba Changes, que mostra o diff dele.
+  showCommit(c) {
+    setShared("changes.commit", { hash: c.hash, at: Date.now() });
+    run("layout.select", { stack: "panel-body", child: "changes" });
+    run("layout.show", { id: "panel" });
+  }
+
   // Uma linha de texto do grafo: etiquetas das branches, assunto e há quanto tempo. O desenho fica numa imagem à esquerda.
   line(t, r, hidden) {
     const c = r.commit;
     const refs = hidden ? [] : c.refs.slice(0, 1);
     const more = hidden ? 0 : c.refs.length - 1;
-    return h_flex().id(`g-${c.hash}`).h(ROW).flex_none().pr(10).gap(6).items_center()
-      .hover((s) => s.bg(t.hover)).tooltip(hidden ? c.short : `${c.short} · ${c.subject}${c.refs.length ? ` (${c.refs.join(", ")})` : ""}`)
+    return h_flex().id(`g-${c.hash}`).h(ROW).flex_none().pr(10).gap(6).items_center().cursor_pointer()
+      .on_click(() => this.showCommit(c))
+      .hover((s) => s.bg(t.hover)).tooltip(hidden ? `${c.short} · clique para ver o diff` : `${c.short} · ${c.subject}${c.refs.length ? ` (${c.refs.join(", ")})` : ""} · clique para ver o diff`)
       .children(refs.map((ref, k) => div().id(`r-${c.hash}-${k}`).flex_none().max_w(110).truncate().px(5).py(1).rounded(4).bg(t.selected).text_size(10).text_color(t.foreground).child(ref)))
       .when(more > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${more}`)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).child(hidden ? c.short : c.subject))
