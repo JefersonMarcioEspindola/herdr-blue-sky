@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Esteira",
+  "palette": [
+    {
+      "title": "Esteira: dados de exemplo (liga/desliga)",
+      "command": "esteira.demo",
+      "group": "View",
+      "words": "queue fila demo example issues"
+    }
+  ]
+}
