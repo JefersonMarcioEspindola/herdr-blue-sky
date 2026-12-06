@@ -1,9 +1,9 @@
 # Junta pelo `gh` já logado o que o Dashboard mostra: dias trabalhados, pull requests e todos os
-# repositórios que a conta enxerga. Imprime JSON e guarda em ~/.cache/herdr-factory/github.json.
+# repositórios que a conta enxerga. Imprime JSON e guarda em ~/.cache/herdr-dashboard/github.json.
 # `--cache` só devolve o que está guardado.
 import datetime, json, os, shutil, subprocess, sys, time
 
-CACHE = os.path.expanduser("~/.cache/herdr-factory/github.json")
+CACHE = os.path.expanduser("~/.cache/herdr-dashboard/github.json")
 GH = shutil.which("gh") or "/opt/homebrew/bin/gh"
 
 

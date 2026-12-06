@@ -38,7 +38,7 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 | `factory-status` | Linha de status do layout `factory` | | essencial |
 | `factory-sidebar` | Barra lateral com a conta do Claude de cada terminal | Python 3 | completo |
 | `factory-history` | Histórico: conversas do Claude Code de todas as contas; um clique retoma | Python 3 | completo |
-| `factory-dashboard`, `herdr-dashboard` | Uso das contas do Claude (limite de 5 horas e semanal) e visão do GitHub: contribuições, PRs, repositórios. Veja [DASHBOARD](DASHBOARD.md) | Python 3, `gh`, `claude` | completo |
+| `factory-dashboard`, `herdr-dashboard` | Uso das contas do Claude (limite de 5 horas e semanal) e visão do GitHub: contribuições, PRs, repositórios. Veja [DASHBOARD](DASHBOARD.md) | Python 3, `claude` e `gh`, `glab` ou app password do Bitbucket | completo |
 | `win98` | O layout "Herdr 98", todo em um mod | | essencial |
 
 ## Utilitários e diálogos
@@ -60,7 +60,7 @@ O Herdr traz mods próprios (por exemplo os `sheet-*` do layout "sheet"). Eles n
 
 ## Quem usa a configuração
 
-Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history`, `factory-dashboard` (contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche.
+Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history`, `factory-dashboard` e `herdr-dashboard` (provedor; o primeiro também contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche.
 
 ## Escrever o seu
 

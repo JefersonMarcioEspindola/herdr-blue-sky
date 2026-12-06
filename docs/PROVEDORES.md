@@ -1,9 +1,10 @@
 # Provedores: GitHub, GitLab, Bitbucket e outros
 
-O Herdr não fala com o GitHub por conta própria. Dois mods leem o seu provedor:
+O Herdr não fala com o GitHub por conta própria. Três partes leem o seu provedor:
 
 - **`branch`**: o cartão do pull request da branch em foco (estado, review, checks do CI).
 - **`esteira`**: as issues e PRs do repositório (agora, fila, entregue).
+- **`herdr-dashboard` e `factory-dashboard`**: contribuições, pull requests e lista de repositórios da sua conta (veja [o que muda em cada provedor](#o-dashboard-em-cada-provedor)).
 
 Os dois chamam uma camada única, [`mods/esteira/provider.js`](../mods/esteira/provider.js), que devolve sempre o mesmo formato. O resto do código não sabe qual provedor está por trás.
 
@@ -44,9 +45,24 @@ machine api.bitbucket.org login SEU_USUARIO password SEU_APP_PASSWORD
 
 (`chmod 600 ~/.netrc`.) O `curl` lê o arquivo sozinho: a senha não vai para nenhum arquivo do projeto. O Bitbucket não tem labels; a Esteira trata a issue em estado `open` como "em andamento" e `new` como fila.
 
-### O que é só do GitHub
+### O Dashboard em cada provedor
 
-O mod `herdr-dashboard` e o `factory-dashboard` mostram calendário de contribuições e lista de repositórios pela API do GitHub (`github.py`). Com outro provedor, ou o Dashboard fica de fora ou você reescreve esse script (veja abaixo).
+O Dashboard escolhe o script pelo `provider` do `template.config.json`: `github.py`, `gitlab.py` ou `bitbucket.py`, na pasta do mod. Os três devolvem o mesmo JSON, então a tela é a mesma.
+
+| | GitHub | GitLab | Bitbucket |
+| --- | --- | --- | --- |
+| Login | `gh auth login` | `glab auth login` | app password no `~/.netrc` ou `BITBUCKET_USER` e `BITBUCKET_APP_PASSWORD` |
+| Calendário de contribuições | o do próprio GitHub | calculado pelos seus eventos (no máximo ~1000 recentes) | **não existe**: a seção some |
+| PRs abertos e mergeados em 7 dias | sim | sim | sim |
+| "Esperando seu review" | sim | sim | **vazio** (a API só lista por repositório) |
+| Checks do CI no PR | sim | sim, se a listagem trouxer o pipeline | **não** |
+| Decisão de review (aprovado, pediram mudança) | sim | **não** | **não** |
+| Linguagem do repositório | sim | **não** | sim |
+| Estado | **testado** | escrito pela documentação, **não testado** | escrito pela documentação, **não testado** |
+
+Com `"provider": "none"` a seção do provedor não aparece, só o uso das contas do Claude.
+
+`python3 scripts/test-dashboard-providers.py` confere, com respostas simuladas, que `gitlab.py` e `bitbucket.py` devolvem o formato que a tela lê. Isso não prova que a API real responde igual: se você testar com uma conta de verdade e algo vier diferente, o ajuste é só no script do provedor. A cópia oficial fica em `mods/herdr-dashboard`; rode `scripts/sync-shared.sh` para copiar para o `factory-dashboard`.
 
 ## Adicionar outro provedor (Gitea, Azure DevOps, Forgejo…)
 

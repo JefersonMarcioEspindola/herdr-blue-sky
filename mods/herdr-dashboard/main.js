@@ -4,6 +4,12 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { theme, run, exec, home, appHome, shared, settings, window, checking } from "herdr";
+import config from "./config.js";
+
+// De onde vêm contribuições, pull requests e repositórios: o script do provedor (github, gitlab ou bitbucket)
+// (escolhido por "provider" no template.config.json). Com "none" a seção do provedor não aparece.
+const PROVIDER = ["gitlab", "bitbucket", "none"].includes(config.provider) ? config.provider : "github";
+const PNAME = { github: "GitHub", gitlab: "GitLab", bitbucket: "Bitbucket", none: "Git" }[PROVIDER];
 
 const mods = () => `${appHome()}/mods/herdr-dashboard`;
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -43,7 +49,7 @@ export default class FactoryDashboard extends View {
     if (checking()) return;
     cx.spawn(async (cx) => {
       try {
-        const r = await exec("python3", ["-I", `${mods()}/github.py`, "--cache"]);
+        const r = await exec("python3", ["-I", `${mods()}/${PROVIDER}.py`, "--cache"]);
         this.github = JSON.parse(r.stdout);
       } catch { /* sem cache */ }
       cx.notify();
@@ -57,14 +63,14 @@ export default class FactoryDashboard extends View {
   }
 
   loadGithub(cx) {
-    if (this.loading) return;
+    if (this.loading || PROVIDER === "none") return;
     this.loading = true;
     this.triedGithub = Date.now();
     this.failed = null;
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = await exec("python3", ["-I", `${mods()}/github.py`], { timeout: 180000 });
+        const r = await exec("python3", ["-I", `${mods()}/${PROVIDER}.py`], { timeout: 180000 });
         const data = JSON.parse(r.stdout);
         if (data.error) this.failed = data.error;
         else this.github = data;
@@ -164,6 +170,7 @@ export default class FactoryDashboard extends View {
     const box = (value, label) => this.card(t).flex_1().min_w(120).gap(2)
       .child(div().text_size(22).text_color(t.foreground).child(String(value)))
       .child(div().text_size(11).text_color(t.dim).child(label));
+    if (g.noCalendar) return h_flex().flex_none().gap(8).child(box(g.open.count, "PRs seus abertos"));
     return h_flex().flex_none().gap(8)
       .child(box(total, "contribuições"))
       .child(box(active, "dias trabalhados"))
@@ -200,7 +207,7 @@ export default class FactoryDashboard extends View {
       const state = key === "merged" ? "mergeado" : p.draft ? "rascunho" : bad ? "checks falhando" : p.checks === "PENDING" ? "checks rodando"
         : p.review === "CHANGES_REQUESTED" ? "pediram mudança" : p.review === "APPROVED" ? "aprovado" : p.checks === "SUCCESS" ? "checks ok" : "";
       return v_flex().id(`pr-${key}-${p.repo}-${p.number}`).px(8).py(5).gap(1).rounded(7).cursor_pointer()
-        .hover((s) => s.bg(t.hover)).tooltip("Abrir no GitHub").on_click(() => this.open(p.url))
+        .hover((s) => s.bg(t.hover)).tooltip(`Abrir no ${PNAME}`).on_click(() => this.open(p.url))
         .child(div().min_w(0).truncate().text_size(12.5).text_color(t.foreground)
           .child(hidden ? `Pull request #${p.number}` : `#${p.number} ${p.title}`))
         .child(h_flex().gap(6)
@@ -217,7 +224,7 @@ export default class FactoryDashboard extends View {
   repoRow(t, r, prefix, hidden) {
     const short = r.name.split("/")[1];
     return h_flex().id(`${prefix}-${r.name}`).h(32).flex_none().px(10).gap(10).items_center().rounded(7).cursor_pointer()
-      .hover((s) => s.bg(t.hover)).tooltip("Abrir no GitHub").on_click(() => this.open(r.url))
+      .hover((s) => s.bg(t.hover)).tooltip(`Abrir no ${PNAME}`).on_click(() => this.open(r.url))
       .child(div().size(8).flex_none().rounded_full().bg(r.color ?? t.dim))
       .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child(hidden ? "repositório" : short))
       .child(div().flex_none().max_w(160).truncate().text_size(11).text_color(t.dim).child(hidden ? "" : r.owner))
@@ -258,13 +265,14 @@ export default class FactoryDashboard extends View {
         .child(refresh))
       .child(this.heading(t, "Uso das contas do Claude"))
       .child(h_flex().flex_none().gap(8).flex_wrap().items_stretch().children(this.accounts.map((a, i) => this.usageCard(t, a, i, hidden))))
-      .child(this.heading(t, "GitHub", h_flex().gap(2).children(RANGES.map(([n, label]) => this.chip(t, `range-${n}`, label, this.range === n,
+      .child(this.heading(t, PNAME, h_flex().gap(2).children(RANGES.map(([n, label]) => this.chip(t, `range-${n}`, label, this.range === n,
         (_e, cx) => { this.range = n; localStorage.setItem("dashboard.range", String(n)); cx.notify(); })))));
-    if (this.failed) body.child(div().text_size(12).text_color(t.blocked).child(`GitHub: ${this.failed}`));
-    if (!g?.weeks) body.child(div().py(16).text_size(13).text_color(t.muted).child("Buscando no GitHub…"));
+    if (this.failed) body.child(div().text_size(12).text_color(t.blocked).child(`${PNAME}: ${this.failed}`));
+    if (PROVIDER === "none") body.child(div().py(16).text_size(13).text_color(t.muted).child("Sem provedor configurado (\"provider\": \"none\"): só o uso das contas do Claude aparece."));
+    else if (!g?.weeks) body.child(div().py(16).text_size(13).text_color(t.muted).child(`Buscando no ${PNAME}…`));
     else {
       body.child(this.stats(t, g))
-        .child(this.calendar(t, g))
+        .when(!g.noCalendar, (el) => el.child(this.calendar(t, g)))
         .child(this.heading(t, "Pull requests"))
         .child(h_flex().flex_none().gap(8).items_start()
           .child(this.prList(t, "open", "Seus abertos", g.open, hidden))

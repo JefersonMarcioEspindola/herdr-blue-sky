@@ -35,7 +35,7 @@ O instalador pergunta. Na dúvida, comece pelo **essencial**.
 | Painéis, popup de configuração, notificações | sim | sim |
 | Aba **Branch** com grafo de commits | sim | sim |
 | Esteira (issues e PRs), Dashboard, Histórico, uso do Claude | não | sim |
-| Precisa de | `git` | Python 3 e `gh` ou `glab` |
+| Precisa de | `git` | Python 3 e `gh`, `glab` ou app password do Bitbucket |
 
 ## O que você vê
 
@@ -96,6 +96,17 @@ Tudo o que é pessoal fica em um arquivo, `template.config.json`. O instalador c
 
 Depois de editar, rode o instalador de novo. Todos os campos: [PERSONALIZAR](docs/PERSONALIZAR.md).
 
+## Funciona com o meu provedor?
+
+| | GitHub | GitLab | Bitbucket | Só `git` |
+| --- | --- | --- | --- | --- |
+| Grafo de commits (Branch) | sim | sim | sim | sim |
+| Cartão do PR (Branch) | sim | sim* | sim* | não |
+| Esteira (issues e PRs) | sim | sim* | sim* | não |
+| Dashboard e repositórios | sim | sim* | parcial* | não |
+
+\* Escrito pela documentação, ainda não testado com conta real. No Bitbucket o Dashboard fica sem calendário de contribuições. Detalhes: [PROVEDORES](docs/PROVEDORES.md#o-dashboard-em-cada-provedor).
+
 ## Eu uso outra coisa
 
 | Eu uso | O que fazer |
@@ -112,7 +123,7 @@ Depois de editar, rode o instalador de novo. Todos os campos: [PERSONALIZAR](doc
 | Ambiente | Situação |
 | --- | --- |
 | macOS com GitHub | Testado, todos os mods |
-| GitLab e Bitbucket | Escrito pela documentação, **ainda não testado** com conta real |
+| GitLab e Bitbucket | Escrito pela documentação, **ainda não testado** com conta real. Teste automático com respostas simuladas: `python3 scripts/test-dashboard-providers.py` |
 | Linux | Deve funcionar, não foi testado |
 | Windows | Use o perfil `essencial`. O `install.ps1` ainda não rodou em uma máquina Windows, e vários mods do `completo` usam `sh` e `python3` |
 
