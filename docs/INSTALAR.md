@@ -9,8 +9,8 @@
 ## macOS e Linux
 
 ```sh
-git clone https://github.com/JefersonMarcioEspindola/herdr-dashboard
-cd herdr-dashboard
+git clone https://github.com/JefersonMarcioEspindola/herdr-template
+cd herdr-template
 ./install.sh
 ```
 
