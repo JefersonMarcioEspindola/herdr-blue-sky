@@ -5,6 +5,8 @@ import { v_flex, h_flex } from "gpui-base";
 import { theme, layout, spaces, focused, exec, shared, checking, appHome } from "herdr";
 import * as fs from "fs/promises";
 import * as alias from "./alias.js";
+import config from "./config.js";
+import { pick } from "./provider.js";
 import { parseLog, layout as lanesOf, toSvg, ROW } from "./graph.js";
 
 const GRAPH_DIR = "branch-graph";
@@ -74,12 +76,9 @@ export default class FactoryGit extends View {
         } else {
           const branch = (await exec("git", ["branch", "--show-current"], opt)).stdout.trim();
           let pr = null, note = null;
-          if (shared("setup.github") === false) note = "GitHub desligado na configuração. O grafo funciona normalmente.";
-          else try {
-            const r = await exec("gh", ["pr", "view", "--json", "number,title,url,state,isDraft,reviewDecision,statusCheckRollup"], opt);
-            if (!r.code) pr = JSON.parse(r.stdout);
-            else note = /no pull requests found/i.test(r.stderr) ? "Esta branch não tem pull request." : "Sem GitHub conectado: o grafo abaixo funciona normalmente.";
-          } catch { note = "Sem GitHub conectado: o grafo abaixo funciona normalmente."; }
+          const provider = pick(config.provider);
+          if (shared("setup.github") === false || !provider) note = "Sem provedor de repositório ligado. O grafo funciona normalmente.";
+          else ({ pr, note } = await provider.currentPr((c, a, o) => exec(c, a, { ...o, on }), cwd));
           const t = theme();
           const g = lanesOf(parseLog(log.stdout));
           const file = await saveGraph(key, toSvg(g.rows, g.lanes, { bg: hex(t.background, "#0b0b0b"), ring: hex(t.foreground, "#ffffff") })).catch(() => null);

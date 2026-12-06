@@ -1,0 +1,10 @@
+{
+  "provider": "github",
+  "projectsRoot": null,
+  "accounts": [
+    { "id": "pessoal", "name": "Pessoal", "dir": null, "letter": "P" }
+  ],
+  "spaceIcons": {},
+  "dashboardNote": null,
+  "esteira": { "inProgressLabel": "em-andamento" }
+}

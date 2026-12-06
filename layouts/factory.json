@@ -1,0 +1,263 @@
+{
+  "id": "root",
+  "type": "row",
+  "children": [
+    {
+      "id": "sidebar",
+      "type": "column",
+      "children": [
+        {
+          "id": "brand",
+          "type": "block",
+          "content": {
+            "mod": "workspace-chrome"
+          },
+          "size": {
+            "px": 46
+          },
+          "window_drag": true
+        },
+        {
+          "id": "factory-nav",
+          "type": "block",
+          "content": {
+            "mod": "factory-sidebar",
+            "props": {
+              "part": "nav"
+            }
+          },
+          "size": {
+            "px": 204
+          },
+          "background": "chrome",
+          "padding": 0
+        },
+        {
+          "id": "sidebar-lists",
+          "type": "column",
+          "children": [
+            {
+              "id": "spaces",
+              "type": "block",
+              "content": {
+                "mod": "spaces-sidebar"
+              },
+              "size": {
+                "weight": 1
+              },
+              "min": 90
+            }
+          ]
+        },
+        {
+          "id": "sidebar-footer",
+          "type": "block",
+          "content": {
+            "mod": "workspace-chrome",
+            "props": {
+              "footer": true
+            }
+          },
+          "size": {
+            "px": 69
+          }
+        }
+      ],
+      "size": {
+        "px": 331
+      },
+      "min": 44,
+      "max": 480,
+      "background": "chrome",
+      "resizable": false
+    },
+    {
+      "id": "work",
+      "type": "column",
+      "children": [
+        {
+          "id": "tabs",
+          "type": "block",
+          "content": {
+            "mod": "tabs-names"
+          },
+          "size": {
+            "px": 42
+          },
+          "window_drag": true
+        },
+        {
+          "id": "work-body",
+          "type": "row",
+          "children": [
+            {
+              "id": "main-stack",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "main",
+                  "type": "block",
+                  "content": {
+                    "tab": "active",
+                    "pane": {
+                      "header": {
+                        "content": {
+                          "mod": "pane-names"
+                        },
+                        "reveal": "always",
+                        "height": 30,
+                        "position": "top"
+                      },
+                      "background": "background",
+                      "border": {
+                        "width": 1,
+                        "color": "border"
+                      },
+                      "focus": {
+                        "width": 1,
+                        "color": "#d97757"
+                      },
+                      "radius": 10,
+                      "gap": 8,
+                      "lone": true
+                    }
+                  }
+                },
+                {
+                  "id": "home",
+                  "type": "block",
+                  "content": {
+                    "mod": "factory-home"
+                  },
+                  "background": {
+                    "image": "mods/factory-home/halftone-blue-soft.png",
+                    "fit": "cover"
+                  },
+                  "radius": 10
+                },
+                {
+                  "id": "history",
+                  "type": "block",
+                  "content": {
+                    "mod": "factory-history"
+                  },
+                  "background": "background",
+                  "radius": 10
+                },
+                {
+                  "id": "dashboard",
+                  "type": "block",
+                  "content": {
+                    "mod": "factory-dashboard"
+                  },
+                  "background": "background",
+                  "radius": 10
+                }
+              ],
+              "active": "main",
+              "size": {
+                "weight": 1
+              },
+              "min": 0
+            },
+            {
+              "id": "panel",
+              "type": "column",
+              "children": [
+                {
+                  "id": "panel-body",
+                  "type": "stack",
+                  "children": [
+                    {
+                      "id": "files",
+                      "type": "block",
+                      "content": {
+                        "mod": "files"
+                      }
+                    },
+                    {
+                      "id": "changes",
+                      "type": "block",
+                      "content": {
+                        "mod": "changes"
+                      }
+                    },
+                    {
+                      "id": "branch",
+                      "type": "block",
+                      "content": {
+                        "mod": "branch"
+                      }
+                    },
+                    {
+                      "id": "esteira",
+                      "type": "block",
+                      "content": {
+                        "mod": "esteira"
+                      }
+                    }
+                  ],
+                  "active": "esteira"
+                }
+              ],
+              "size": {
+                "px": 325
+              },
+              "min": 280,
+              "max": 900,
+              "hidden": true
+            }
+          ],
+          "padding": 8,
+          "gap": 8
+        },
+        {
+          "id": "status",
+          "type": "block",
+          "content": {
+            "mod": "hide-names"
+          },
+          "size": {
+            "px": 28
+          }
+        }
+      ],
+      "resizable": false
+    }
+  ],
+  "background": "canvas",
+  "theme": "factory",
+  "terminal_padding": [
+    14,
+    12
+  ],
+  "divider": {
+    "width": 1,
+    "color": "border"
+  },
+  "floating": [
+    {
+      "id": "better-alerts",
+      "content": {
+        "mod": "better-alerts"
+      },
+      "edge": "bottom",
+      "align": "end"
+    },
+    {
+      "id": "setup",
+      "content": {
+        "mod": "setup"
+      },
+      "edge": "bottom",
+      "align": "end"
+    }
+  ],
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "preview": "layouts/factory.svg",
+  "toast": "toast-names"
+}

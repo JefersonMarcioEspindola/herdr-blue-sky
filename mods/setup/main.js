@@ -1,7 +1,7 @@
 // Configuração inicial: abre sozinha na primeira vez e depois por "Configurar Herdr" na paleta.
 // Pergunta onde ficam os projetos e se a pessoa usa GitHub. Guarda em `shared`:
 //   setup.projectsRoot  pasta dos projetos (usada pela lista de pastas e por "+ novo agente")
-//   setup.github        false esconde o que depende do GitHub (cartão do PR, Esteira)
+//   setup.github        false esconde o que depende do provedor (cartão do PR, Esteira)
 //   setup.done          true depois de salvar uma vez
 // Rodando como "floating" do layout, o mod não desenha nada: só abre o diálogo e escuta o comando.
 
@@ -9,6 +9,7 @@ import { View, div } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { theme, shared, setShared, nextCommand, openOverlay, closeOverlay, pickFolder, props, home, checking } from "herdr";
 import * as fs from "fs/promises";
+import config from "./config.js";
 
 const GUESS = ["Desktop", "Documents", "Projects", "projetos", "Projetos", "dev", "Developer", "code", "Code", "repos", "src", "workspace", "GitHub"];
 const pretty = (p, h) => (p === h ? "~" : p.startsWith(h + "/") ? "~" + p.slice(h.length) : p);
@@ -35,7 +36,7 @@ export default class Setup extends View {
       cx.spawn(async () => { for (;;) { if ((await nextCommand()) === "open") this.show(); } });
       return;
     }
-    this.root = shared("setup.projectsRoot") ?? null;
+    this.root = shared("setup.projectsRoot") ?? (config.projectsRoot ? config.projectsRoot.replace(/^~/, home()) : null);
     this.github = shared("setup.github") !== false;
     this.options = [];
     cx.spawn(async (cx) => {
@@ -94,7 +95,7 @@ export default class Setup extends View {
           .text_size(12).text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
           .on_click((_e, cx) => cx.spawn(async (cx) => { const p = await pickFolder({ prompt: "Usar esta pasta" }); if (p) { this.root = p; cx.notify(); } }))
           .child("Escolher outra pasta…")))
-      .child(div().text_size(10.5).font_medium().text_color(t.dim).child("VOCÊ USA GITHUB?"))
+      .child(div().text_size(10.5).font_medium().text_color(t.dim).child("VOCÊ USA GITHUB, GITLAB OU BITBUCKET?"))
       .child(h_flex().gap(8)
         .child(div().flex_1().child(this.choice(t, "gh-yes", this.github, "Uso", "mostra o cartão do PR e a Esteira", (_e, cx) => { this.github = true; cx.notify(); })))
         .child(div().flex_1().child(this.choice(t, "gh-no", !this.github, "Não uso", "esconde o que depende dele", (_e, cx) => { this.github = false; cx.notify(); }))))

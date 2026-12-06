@@ -15,12 +15,14 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextView, Scrollbar } from "gpui-base";
 import { exec, spaces, agents, panes, focused, theme, shared, setShared, nextCommand, window, home, checking, props } from "herdr";
 import * as alias from "./alias.js";
+import config from "./config.js";
+import { pick } from "./provider.js";
 
 const POLL = 15000;
 const LSKEY = "esteira.cache.v1"; // what was read for each folder, kept across switches and restarts
 const STALE = 8000; // a folder read less than this long ago is shown without asking GitHub again
 const STALE_ERROR = 60000; // a folder with no repo is asked again only this often
-const LABEL = "em-andamento";
+const LABEL = config.esteira?.inProgressLabel ?? "em-andamento"; // a label que marca a issue em andamento
 const CACHE = "esteira-cache"; // under the app's folder
 const SHOWN = 4; // delivered items before "ver mais"
 const MAX = 8;
@@ -100,35 +102,14 @@ async function repoDir(cwd) {
   return { dir: cwd };
 }
 
-// What `gh` says about a folder's repo: { repo, issues, prs } or { error }.
+// What the provider (GitHub, GitLab, Bitbucket: see provider.js) says about a folder's repo:
+// { repo, issues, prs, open } or { error }.
 async function read(start) {
   const loc = await repoDir(start);
   if (loc.error) return { error: loc.error };
-  const cwd = loc.dir;
-  const gh = (args) => exec("gh", args, { cwd, timeout: 25000 });
-  let repo, issues, prs, opened;
-  try {
-    [repo, issues, prs, opened] = await Promise.all([
-      gh(["repo", "view", "--json", "name,nameWithOwner,url"]),
-      gh(["issue", "list", "--state", "open", "--limit", "60", "--json", "number,title,body,labels,url,updatedAt"]),
-      gh(["pr", "list", "--state", "merged", "--limit", String(MAX), "--json", "number,title,body,url,mergedAt"]),
-      gh(["pr", "list", "--state", "open", "--limit", "20", "--json", "number,title,body,url,updatedAt,isDraft"]),
-    ]);
-  } catch (e) {
-    return { error: /ENOENT|not found|spawn/i.test(String(e?.message ?? e)) ? "O gh (GitHub CLI) não está instalado." : String(e?.message ?? e) };
-  }
-  for (const r of [repo, issues, prs, opened]) {
-    if (r.code !== 0) {
-      const why = (r.stderr || r.stdout || "").trim();
-      if (/not a git repository/i.test(why)) return { error: "Esta pasta não é um repositório git." };
-      if (/no git remotes|none of the git remotes|Could not resolve to a Repository/i.test(why)) return { error: "Este repo não tem um remote do GitHub." };
-      if (/auth login|not logged in|gh auth/i.test(why)) return { error: "O gh não está logado. Rode: gh auth login" };
-      return { error: why.split("\n")[0] || `gh falhou (${r.code})` };
-    }
-  }
-  try {
-    return { repo: JSON.parse(repo.stdout), issues: JSON.parse(issues.stdout), prs: JSON.parse(prs.stdout), open: JSON.parse(opened.stdout) };
-  } catch { return { error: "Não consegui ler a resposta do gh." }; }
+  const provider = pick(config.provider);
+  if (!provider) return { error: "Esta Esteira está desligada: o provedor em template.config.json é \"none\"." };
+  return provider.readRepo(exec, loc.dir, MAX);
 }
 
 // The same shape, made up, to see the panel before any repo uses it.
