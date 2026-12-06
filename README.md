@@ -2,11 +2,23 @@
 
 Uma configuração completa do [Herdr](https://herdr.dev) para usar como ponto de partida: 41 mods, 7 layouts, temas e um instalador para macOS, Linux e Windows. Nada aqui é amarrado a uma pessoa: contas, ícones, pasta dos projetos e provedor (GitHub, GitLab, Bitbucket) ficam em **um arquivo de configuração**.
 
+<img width="1603" alt="O Herdr com o layout factory" src="https://github.com/user-attachments/assets/704de53c-860e-475d-93da-b25684c6e906" />
+
+## Como fica
+
+**Dashboard:** uso das contas do Claude Code, dias trabalhados e pull requests.
+
+![Dashboard com uso das contas, dias trabalhados e pull requests](preview.png)
+
+**Repositórios:** lista com filtro por dono e busca.
+
+![Lista de repositórios com filtro por dono e busca](docs/repositorios.png)
+
 | Aba Branch | Configuração inicial |
 | --- | --- |
 | ![Aba Branch com o grafo de commits](docs/branch.png) | ![Popup de configuração inicial](docs/setup.png) |
 
-<sub>O repositório do print da Branch é de demonstração.</sub>
+<sub>As imagens do Dashboard, dos repositórios e da Branch usam dados de demonstração. A de cima é a tela do autor.</sub>
 
 ## Começar
 
