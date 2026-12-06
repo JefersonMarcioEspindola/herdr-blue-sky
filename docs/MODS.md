@@ -54,6 +54,10 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 | `confirm`, `prompt`, `help` | Confirmar uma ação, pedir um texto, lista de atalhos | | essencial |
 | `machine-add` | Adicionar uma máquina remota (hosts do `~/.ssh/config`) | | essencial |
 
+## Mods que vêm com o Herdr
+
+O Herdr traz mods próprios (por exemplo os `sheet-*` do layout "sheet"). Eles não estão aqui e não precisam ser instalados: o Herdr os mantém.
+
 ## Quem usa a configuração
 
 Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history`, `factory-dashboard` (contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche.

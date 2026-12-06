@@ -51,6 +51,18 @@ Baixe a versão nova (ou `git pull`) e rode o instalador outra vez. Os mods que 
 
 Apague as pastas em `~/.config/herdr-app/mods/` que vieram daqui, ou restaure uma de `backups/`.
 
+## Problemas comuns
+
+| Sintoma | O que fazer |
+| --- | --- |
+| O layout não aparece | Reinicie o Herdr, ou `herdr-app do layout.switch --name essencial` |
+| O popup de configuração aparece toda vez | Clique em **Salvar** (ou "Agora não"); isso grava `setup.done` |
+| "O gh não está logado" na Esteira ou na Branch | `gh auth login` (GitLab: `glab auth login`) |
+| Não quero GitHub nenhum | `"provider": "none"` em `template.config.json` e rode o instalador de novo |
+| Mudei a configuração e nada mudou | Rode o instalador de novo: é ele que escreve a configuração em cada mod |
+| A foto ou o ícone do workspace não aparece | O nome em `spaceIcons` é o do workspace em minúsculas, e o arquivo fica em `space-icons/` |
+| Um mod do `completo` falha no Windows | Use o perfil `essencial` (ou WSL): ele chama `sh` e `python3` |
+
 ## Se algo não abrir
 
 ```sh

@@ -71,6 +71,7 @@ if [ -n "$OVERLAY" ]; then
   for f in keys.json settings.json AGENTS.local.md esteira-guia.md; do [ -f "$OVERLAY/$f" ] && cp "$OVERLAY/$f" "$DEST/$f"; done
 fi
 [ -f "$DEST/keys.json" ] || cp "$AQUI/keys.json" "$DEST/keys.json"
+[ -e "$DEST/esteira-guia.md" ] || cp "$AQUI/esteira-guia.md" "$DEST/esteira-guia.md"
 
 echo "Instalado em $DEST: $(echo $MODS | wc -w | tr -d ' ') mods."
 [ -d "$BAK" ] && echo "O que havia antes ficou em $BAK"

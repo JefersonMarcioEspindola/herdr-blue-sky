@@ -66,6 +66,7 @@ if ($Overlay) {
   }
 }
 if (-not (Test-Path (Join-Path $Destino "keys.json"))) { Copy-Item (Join-Path $aqui "keys.json") (Join-Path $Destino "keys.json") }
+if (-not (Test-Path (Join-Path $Destino "esteira-guia.md"))) { Copy-Item (Join-Path $aqui "esteira-guia.md") (Join-Path $Destino "esteira-guia.md") }
 
 Write-Host "Instalado em ${Destino}: $($Mods.Count) mods."
 if (Test-Path $bak) { Write-Host "O que havia antes ficou em $bak" }

@@ -32,7 +32,7 @@ Faça o fork quando você quer **mudar o comportamento**, não só a configuraç
 1. Fork no GitHub (ou importe para o GitLab/Bitbucket).
 2. Mude o que quiser em `mods/` e `layouts/`.
 3. Se mexer em um arquivo que existe em várias cópias (`provider.js`, `accounts.js`, `alias.js`), edite a cópia oficial e rode `./scripts/sync-shared.sh`.
-4. Teste com `herdr-app check mods/NOME`.
+4. Teste com `herdr-app check mods/NOME` e rode `./scripts/verificar.sh`, que confere todos os mods, as cópias compartilhadas e se sobrou dado pessoal.
 5. Instale com `./install.sh`. Combine com o caminho 1: o fork é o código, a camada é a sua configuração.
 
 Para puxar novidades do original: `git remote add upstream https://github.com/JefersonMarcioEspindola/herdr-dashboard && git pull upstream main`.
