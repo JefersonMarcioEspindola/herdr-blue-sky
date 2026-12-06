@@ -1,3 +1,6 @@
+// Derivado do mod `changes` do Herdr (Apache-2.0, veja NOTICE). Mudanças: três modos de ver o diff
+// (o que ainda não foi commitado, a branch inteira contra a base, o último commit), cabeçalho do arquivo
+// com navegação entre arquivos (‹ ›, ou as setas) e textos em português.
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window } from "herdr";
@@ -52,7 +55,15 @@ function location() {
   const on = f?.pane === null ? (f.terminal?.includes("/") ? f.terminal.split("/")[0] : null) : space?.machine ?? null;
   return { cwd: pane?.cwd || f?.cwd || space?.folder, on };
 }
-const key = () => JSON.stringify(location());
+// O modo escolhido fica em localStorage, para todas as cópias do painel verem o mesmo.
+const SCOPES = [
+  ["work", "Agora", "O que ainda não foi commitado"],
+  ["branch", "Branch", "Tudo o que esta branch mudou desde a base (main, master ou develop), já commitado"],
+  ["last", "Último commit", "O que o último commit mudou"],
+];
+const scope = () => { const s = localStorage.getItem("changes.scope"); return SCOPES.some(([id]) => id === s) ? s : "work"; };
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"; // o "antes" de um primeiro commit
+const key = () => JSON.stringify([location(), scope()]);
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie):
 // the folder watch would see it, and every refresh would start the next one.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
@@ -91,7 +102,7 @@ function diffRows(lines) {
 export default class Changes extends View {
   init(_props, cx) {
     this.files = []; this.rows = []; this.longest = 0; this.gutterChars = 4; this.message = ""; this.handle = cx.focus_handle();
-    this.input = InputState.new({ placeholder: "Commit message" });
+    this.input = InputState.new({ placeholder: "Mensagem do commit" });
     this.input.on("change", (_e, cx) => {
       const hadMessage = Boolean(this.message.trim());
       this.message = this.input.value();
@@ -147,7 +158,7 @@ export default class Changes extends View {
     if (visiting) {
       this.context?.watch?.pending?.cancel();
       this.context = { key: next, on, dirtyAt: 0 }; this.root = null; this.files = []; this.open = null;
-      this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.closed = false; this.limited = false;
+      this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.closed = false; this.limited = false; this.range = null; this.rangeNote = null;
       this.loading = false;
     }
     // A load left behind in another folder (a slow git, a read that never ends) must not hold this one.
@@ -174,9 +185,14 @@ export default class Changes extends View {
       try {
         const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
         if (!this.current(context)) return;
-        if (top.code !== 0) { this.root = null; this.files = []; this.setLines([]); this.open = null; this.error = "Not a git repository"; return; }
+        if (top.code !== 0) { this.root = null; this.files = []; this.setLines([]); this.open = null; this.error = "Esta pasta não é um repositório git"; return; }
         const root = top.stdout.trim(), git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
         this.watch(root, context, cx);
+        if (scope() !== "work") {
+          context.lastStatus = Date.now(); context.dirtyAt = 0;
+          await this.scanRange(root, on, context);
+          return;
+        }
         const scan = await repoStatus(root, on, request, cx, () => this.context === context);
         if (!scan || !this.current(context)) return;
         const { status, started, pollAt, watchAt } = scan;
@@ -217,7 +233,7 @@ export default class Changes extends View {
         if (!this.open && !this.closed && files.length) this.open = files[0].path;
         if (this.open) {
           try { await this.load(this.open, context); }
-          catch { if (this.current(context)) this.setLines(["Cannot preview this diff (too large or unreadable)"]); }
+          catch { if (this.current(context)) this.setLines(["Não consegui mostrar este diff (grande demais ou ilegível)"]); }
         }
       } catch (e) { if (this.current(context)) this.error = String(e); }
       finally {
@@ -233,19 +249,93 @@ export default class Changes extends View {
     let lines;
     if (file.fresh || (!this.hasHead && file.status === "A")) {
       const text = await readTextFile(`${root}/${path}`, { on }).catch(() => null);
-      if (text === null) lines = ["Cannot preview this file (binary, too large, or unreadable)"];
-      else if (text.includes("\0")) lines = ["Binary file · no text diff"];
+      if (text === null) lines = ["Não consegui mostrar este arquivo (binário, grande demais ou ilegível)"];
+      else if (text.includes("\0")) lines = ["Arquivo binário · sem diff de texto"];
       else {
         file.add = countLines(text);
         lines = [`@@ -0,0 +1,${file.add} @@`, ...text.slice(0, 400000).replace(/\n$/, "").split("\n").slice(0, 1500).map(l => `+${l}`)];
       }
     } else {
-      const r = await exec("git", [...READ, "diff", ...(this.hasHead ? ["HEAD"] : []), "--no-ext-diff", "--no-textconv", "--no-color", "--", path], { cwd: root, on });
+      const spec = scope() === "work" ? (this.hasHead ? ["HEAD"] : []) : [this.range.from, this.range.to];
+      const r = await exec("git", [...READ, "diff", ...spec, "--no-ext-diff", "--no-textconv", "--no-color", "--", path], { cwd: root, on });
       if (r.code !== 0) throw new Error(r.stderr);
       const all = r.stdout.replace(/\n$/, "").split("\n"), first = all.findIndex((l) => l.startsWith("@@"));
-      lines = first < 0 ? [file.binary ? "Binary file changed" : "No text diff available"] : all.slice(first);
+      lines = first < 0 ? [file.binary ? "Arquivo binário alterado" : "Sem diff de texto"] : all.slice(first);
     }
-    if (this.current(context) && this.open === path) this.setLines(lines.slice(0, 1500).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (line truncated)" : line));
+    if (this.current(context) && this.open === path) this.setLines(lines.slice(0, 1500).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (linha cortada)" : line));
+  }
+
+  // Modos Branch e Último commit: compara dois commits em vez da pasta de trabalho.
+  async scanRange(root, on, context) {
+    const git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
+    const out = async (args) => { const r = await git(args); return r.code === 0 ? r.stdout.trim() : null; };
+    const head = await out(["rev-parse", "--verify", "-q", "HEAD"]);
+    let from = null, label = "", note = null;
+    if (!head) note = "Este repositório ainda não tem commits.";
+    else if (scope() === "last") {
+      from = (await out(["rev-parse", "--verify", "-q", "HEAD~1"])) ?? EMPTY_TREE;
+      label = (await out(["log", "-1", "--format=%h %s"])) ?? "";
+    } else {
+      const names = [];
+      const origin = await out(["symbolic-ref", "-q", "--short", "refs/remotes/origin/HEAD"]);
+      if (origin) names.push(origin);
+      names.push("origin/main", "origin/master", "main", "master", "origin/develop", "develop");
+      for (const name of names) {
+        if (!(await out(["rev-parse", "--verify", "-q", `${name}^{commit}`]))) continue;
+        const base = await out(["merge-base", "HEAD", name]);
+        if (!base) continue;
+        if (base === head) note = `Esta branch não tem commits além de ${name}. Veja "Último commit" ou "Agora".`;
+        else {
+          from = base;
+          label = `${(await out(["rev-list", "--count", `${base}..HEAD`])) ?? "?"} commits desde ${name}`;
+        }
+        break;
+      }
+      if (!from && !note) note = "Não achei a branch base (main, master ou develop).";
+    }
+    const files = [];
+    if (from) {
+      const [names, nums] = await Promise.all([
+        git(["diff", "--name-status", "-z", "--no-renames", from, head]),
+        git(["diff", "--numstat", "-z", "--no-renames", from, head]),
+      ]);
+      for (const r of [names, nums]) if (r.code !== 0) throw new Error(r.stderr);
+      const stats = {};
+      for (const entry of nums.stdout.split("\0")) {
+        const [a, d, ...parts] = entry.split("\t");
+        if (parts.length) stats[parts.join("\t")] = { add: Number(a) || 0, del: Number(d) || 0, binary: a === "-" };
+      }
+      const tokens = names.stdout.split("\0").filter(Boolean);
+      for (let i = 0; i + 1 < tokens.length; i += 2) {
+        const letter = tokens[i][0], path = tokens[i + 1];
+        files.push({ path, status: letter === "A" || letter === "D" || letter === "U" ? letter : "M", fresh: false, add: 0, del: 0, ...(stats[path] ?? {}) });
+      }
+    }
+    if (!this.current(context)) return;
+    this.root = root; this.on = on; this.hasHead = true; this.error = null;
+    this.range = from ? { from, to: head, label } : null; this.rangeNote = note;
+    this.files = files.slice(0, 1000); this.limited = files.length > 1000;
+    if (this.open && !this.files.some((f) => f.path === this.open)) { this.open = null; this.setLines([]); }
+    if (!this.open && !this.closed && this.files.length) this.open = this.files[0].path;
+    if (this.open) {
+      try { await this.load(this.open, context); }
+      catch { if (this.current(context)) this.setLines(["Não consegui mostrar este diff (grande demais ou ilegível)"]); }
+    }
+  }
+
+  setScope(id, cx) {
+    if (id === scope()) return;
+    localStorage.setItem("changes.scope", id);
+    this.refresh(cx, true);
+    cx.notify();
+  }
+
+  // Vai para o arquivo anterior (-1) ou o próximo (+1), dando a volta na lista.
+  step(dir, cx) {
+    const n = this.files.length;
+    if (n < 2) return;
+    const at = this.files.findIndex((f) => f.path === this.open);
+    this.pick(this.files[(at + dir + n) % n].path, cx);
   }
 
   setLines(lines) {
@@ -260,7 +350,7 @@ export default class Changes extends View {
     const context = this.context;
     if (this.open) cx.spawn(async (cx) => {
       try { await this.load(path, context); }
-      catch (e) { if (this.current(context) && this.open === path) this.note = `Cannot preview this diff (too large or unreadable): ${e}`; }
+      catch (e) { if (this.current(context) && this.open === path) this.note = `Não consegui mostrar este diff: ${e}`; }
       cx.notify();
     });
     cx.notify();
@@ -277,7 +367,7 @@ export default class Changes extends View {
           if (r.code !== 0) throw new Error((r.stderr || r.stdout).trim());
         }
         if (this.current(context)) { this.message = ""; this.input.set_value(""); }
-      } catch (e) { if (this.current(context)) this.note = `Commit failed: ${e}`; }
+      } catch (e) { if (this.current(context)) this.note = `O commit falhou: ${e}`; }
       finally { this.busy = false; this.refresh(cx, true); cx.notify(); }
     });
     cx.notify();
@@ -301,11 +391,18 @@ export default class Changes extends View {
     return v_flex().id("changes").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
+        else if (!this.typing && (e.key === "down" || e.key === "up") && this.files.length > 1) { this.step(e.key === "down" ? 1 : -1, cx); cx.stop_propagation(); }
       })
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("Changes"))
-        .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} files`))
+        .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} arquivos`))
         .child(div().flex_1()).child(div().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().text_size(11).text_color(t.ansi1).child(`−${del}`)))
+      .child(h_flex().flex_none().h(34).px(10).gap(2).items_center().border_b(1).border_color(t.border)
+        .children(SCOPES.map(([id, label, tip]) => div().id(`scope-${id}`).h(24).px(9).flex_none().flex().items_center().rounded(6).text_size(11.5).cursor_pointer().tooltip(tip)
+          .text_color(scope() === id ? t.foreground : t.muted).when(scope() === id, (e) => e.bg(t.selected))
+          .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setScope(id, cx)).child(label)))
+        .child(div().flex_1().min_w(0))
+        .when(Boolean(this.range?.label), (e) => e.child(div().max_w(260).min_w(0).truncate().text_size(11).text_color(t.dim).child(this.range.label))))
       // overflow_y_scrollbar() wraps the list, so its flex sizing never reached the panel's layout.
       .child(div().flex_1().min_h(44).max_h(this.files.length * 28 + 12).relative().border_b(1).border_color(t.border)
         .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {
@@ -314,18 +411,29 @@ export default class Changes extends View {
           .child(div().w(14).text_size(11).text_color(f.status === "A" ? t.ansi2 : f.status === "D" ? t.ansi1 : f.status === "U" ? t.ansi1 : t.blocked).child(f.status))
           .child(h_flex().flex_1().min_w(0).child(div().text_color(t.dim).truncate().child(parts.length ? parts.join("/") + "/" : "")).child(div().max_w(260).min_w(0).truncate().child(name)))
           .when(f.add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`))).when(f.del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)));
-      })).when(!this.files.length, (e) => e.child(div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Loading changes…" : this.root ? "No uncommitted changes" : "No folder")))))
+      })).when(!this.files.length, (e) => e.child(div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Carregando…" : this.root ? (scope() === "work" ? "Nenhuma mudança para commitar" : this.rangeNote ?? "Nada para mostrar") : "Sem pasta")))))
         .child(Scrollbar.vertical("changes-list").absolute().inset_0()))
-      .when(this.limited, el => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child("Showing the first 1,000 changed files")))
+      .when(this.limited, el => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child("Mostrando só os primeiros 1.000 arquivos")))
+      .when(Boolean(this.open) && this.files.some((f) => f.path === this.open), (e) => {
+        const f = this.files.find((x) => x.path === this.open), at = this.files.indexOf(f), many = this.files.length > 1;
+        const nav = (id, label, dir) => div().id(id).w(24).h(22).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer().text_color(t.muted)
+          .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_ev, cx) => this.step(dir, cx)).child(label);
+        return e.child(h_flex().flex_none().h(30).px(10).gap(8).items_center().border_b(1).border_color(t.border).bg(t.surface)
+          .child(div().w(14).flex_none().text_size(11).text_color(f.status === "A" ? t.ansi2 : f.status === "D" || f.status === "U" ? t.ansi1 : t.blocked).child(f.status))
+          .child(div().flex_1().min_w(0).truncate().text_size(12).child(f.path))
+          .when(f.add > 0, (x) => x.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`)))
+          .when(f.del > 0, (x) => x.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)))
+          .when(many, (x) => x.child(div().text_size(11).text_color(t.dim).child(`${at + 1}/${this.files.length}`)).child(nav("file-prev", "‹", -1)).child(nav("file-next", "›", 1))));
+      })
       .child(div().flex_1().min_h(0).relative().font_family(settings().font_family ?? "JetBrains Mono").text_size(size)
         .child(div().id("changes-diff-x").size_full().overflow_x_scrollbar()
           .child(div().w_full().min_w(Math.max(300, this.longest * charWidth(size) + this.gutter(size) + 20)).h_full().child(v_virtual_list("changes-diff", this.rows.length, rowHeight(size), (i) => String(i),
             (range) => this.rows.slice(range.start, range.end).map((row) => this.diffRow(row, t, size))).size_full())))
         .child(Scrollbar.vertical("changes-diff").viewport_from_layout().absolute().inset_0())
-        .when(!this.open && this.files.length > 0, (e) => e.child(div().absolute().top(6).px(12).text_size(11).text_color(t.dim).child("Select a file to view its changes"))))
+        .when(!this.open && this.files.length > 0, (e) => e.child(div().absolute().top(6).px(12).text_size(11).text_color(t.dim).child("Escolha um arquivo para ver o diff"))))
       .when(Boolean(this.note), (e) => e.child(div().px(10).pb(8).text_size(11).text_color(t.ansi1).child(this.note)))
-      .child(h_flex().flex_none().p(10).gap(8).border_t(1).border_color(t.border)
+      .when(scope() === "work", (e) => e.child(h_flex().flex_none().p(10).gap(8).border_t(1).border_color(t.border)
         .child(div().id("commit-message").flex_1().min_w(0).h(32).px(10).flex().items_center().rounded(8).border_1().border_color(this.typing ? t.accent : t.border).cursor_text().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).h_full().text_size(12).text_color(t.foreground)))
-        .child(div().id("commit").h(32).px(14).flex().items_center().rounded(8).bg(enabled ? t.solid : t.raised).text_color(enabled ? t.solid_foreground : t.dim).text_size(12).when(enabled, (e) => e.cursor_pointer()).on_click((_e, cx) => this.commit(cx)).child(this.busy ? "Committing…" : "Commit")));
+        .child(div().id("commit").h(32).px(14).flex().items_center().rounded(8).bg(enabled ? t.solid : t.raised).text_color(enabled ? t.solid_foreground : t.dim).text_size(12).when(enabled, (e) => e.cursor_pointer()).on_click((_e, cx) => this.commit(cx)).child(this.busy ? "Commitando…" : "Commit"))));
   }
 }

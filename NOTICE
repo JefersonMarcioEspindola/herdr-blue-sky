@@ -8,8 +8,9 @@ a indicação no início:
   mods/hide-names      derivado do mod `workspace-status` do Herdr (versão 0.1.18)
   mods/pane-names      derivado do mod `pane` do Herdr (versão 0.1.18)
   mods/spaces-sidebar  derivado do mod `spaces` do Herdr (versão 0.1.16)
+  mods/changes         derivado do mod `changes` do Herdr (modos Branch e Último commit, navegação entre arquivos)
 
-Outros mods desta pasta (por exemplo `agents`, `changes`, `files`, `menu`, `toast`) seguem o formato
+Outros mods desta pasta (por exemplo `agents`, `files`, `menu`, `toast`) seguem o formato
 dos mods embutidos do Herdr e podem conter trechos deles, também sob Apache-2.0.
 O mod `better-alerts` foi escrito a partir do mod de mesmo propósito do repositório munza/herdr-mods:
 confira a licença de lá antes de redistribuir.

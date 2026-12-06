@@ -9,7 +9,7 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 | `branch` | Aba **Branch**: grafo de commits desenhado (lanes coloridas, merges), cartão do PR/MR da branch | `git`; o cartão pede a CLI do provedor | essencial |
 | `esteira` | Aba **Esteira**: issues e PRs do repositório (agora, em revisão, fila, entregue com GIF) | CLI do provedor | completo |
 | `files` | Navegador de arquivos da pasta em foco, com prévia | | essencial |
-| `changes` | Arquivos alterados no git | `git` | essencial |
+| `changes` | Arquivos alterados e diff, em três modos: **Agora** (o que falta commitar), **Branch** (tudo o que a branch mudou desde a main, master ou develop) e **Último commit**. Setas ↑ ↓ ou ‹ › passam de um arquivo ao outro | `git` | essencial |
 | `agent-control` | Painel do agente: troca modelo e effort, mostra limites e uso da sessão (Claude Code) | Python 3 | completo |
 
 ## Layouts e telas
