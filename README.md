@@ -10,6 +10,14 @@ Uma configuração completa do [Herdr](https://herdr.dev) para usar como ponto d
 
 **Por dentro**
 
+**Home:** a tela inicial. Você descreve a tarefa, escolhe o agente, a pasta e o Space, e a sessão abre.
+
+![Home do layout factory](docs/home.png)
+
+**Histórico:** as conversas do Claude Code de todas as suas contas; um clique retoma, ou leva até a aba se ela ainda está aberta.
+
+![Histórico de conversas](docs/historico.png)
+
 Aba **Branch**, com o grafo de commits desenhado (lanes coloridas, merges) e o cartão do pull request:
 
 <p align="center"><img src="docs/branch.png" alt="Aba Branch com o grafo de commits" width="360"></p>
