@@ -7,6 +7,9 @@ import { appHome, checking, readTextFile, spaces, panes, focused, nextCommand, r
 // names: made-up tab names while shared `names.hidden` is on.
 import * as alias from "./alias.js";
 
+// Switched off on the Blue Sky screen.
+const shows = (id) => shared("bluesky.features")?.[id] !== false;
+
 function find(node, id) {
   if (node?.id === id) return node;
   for (const child of node?.children ?? []) {
@@ -211,10 +214,10 @@ export default class Tabs extends View {
         .mr(4).tooltip(editorOpen ? "Close this tab’s file editor" : "Open this tab’s file editor")))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
       .when(search, el => el.child(panelButton("search", "Search", "mods/workspace-chrome/search.svg")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", git ? "Git" : "Changes", "mods/changes/changes.svg")))
-      .when(branch, el => el.child(panelButton("branch", "Branch", "mods/workspace-chrome/branch.svg")))
-      .when(esteira, el => el.child(panelButton("esteira", "Backlog", "mods/workspace-chrome/layers.svg")))
-      .when(worklog, el => el.child(panelButton("worklog", "Worklog", "mods/worklog/worklog.svg")))
+      .when(enabled.includes("changes") && shows("changes"), el => el.child(panelButton("changes", git ? "Git" : "Changes", "mods/changes/changes.svg")))
+      .when(branch && shows("branch"), el => el.child(panelButton("branch", "Branch", "mods/workspace-chrome/branch.svg")))
+      .when(esteira && shows("backlog"), el => el.child(panelButton("esteira", "Backlog", "mods/workspace-chrome/layers.svg")))
+      .when(worklog && shows("worklog"), el => el.child(panelButton("worklog", "Worklog", "mods/worklog/worklog.svg")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tabs-names/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/tabs-names/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/tabs-names/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));

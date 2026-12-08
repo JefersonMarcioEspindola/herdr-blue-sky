@@ -1,5 +1,5 @@
 #!/bin/sh
-# Instala o template do Herdr (macOS ou Linux). Veja docs/INSTALAR.md.
+# Instala o Herdr Blue Sky (macOS ou Linux). Veja docs/INSTALAR.md.
 #
 #   ./install.sh                         # pergunta o perfil
 #   ./install.sh --perfil essencial      # sem GitHub/GitLab e sem Python
@@ -11,7 +11,7 @@ set -e
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 DEST="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 # Mods que precisam de CLI do provedor (gh/glab) ou de Python: ficam de fora do perfil essencial.
-SO_COMPLETO="esteira agent-control factory-dashboard factory-history factory-home factory-sidebar hide-names worklog"
+SO_COMPLETO="blue-sky esteira agent-control factory-dashboard factory-history factory-home factory-sidebar hide-names worklog"
 
 PERFIL=""; CONFIG=""; OVERLAY=""; LISTA=""
 while [ $# -gt 0 ]; do

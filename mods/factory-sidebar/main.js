@@ -83,10 +83,13 @@ function bucketOf(ms) {
 
 // A session's name: what someone called it, else what runs in it ("OpenCode"),
 // else its number.
+// Switched off on the Blue Sky screen.
+const on = (id) => shared("bluesky.features")?.[id] !== false;
 const strip = (text) => (text ?? "").replace(/^[^\p{L}\p{N}~/]+/u, "").trim();
 
 function sessionName(tab, pane) {
-  if (tab.named) return tab.name;
+  // A tab named after its program ("Claude Code") follows the live title, as the tab bar does.
+  if (tab.named && tab.name !== pane?.program?.name) return tab.name;
   if (pane?.program?.shell) return tab.name;
   const title = strip(pane?.title);
   const program = pane?.program?.name;
@@ -310,19 +313,19 @@ export default class FactorySidebar extends View {
         .tooltip(tip).on_click(action).child(svg(name).size(RAIL_ICON_SIZE));
       return v_flex().size_full().items_center().pt(2).gap(2)
         .child(cell("factory-home", this.m("house"), showHome, "Home", atHome ? t.accent : undefined))
-        .child(cell("factory-dashboard", this.m("gauge"), () => showScreen("dashboard"), "Dashboard", screen === "dashboard" ? t.accent : undefined))
+        .when(on("dashboard"), (el) => el.child(cell("factory-dashboard", this.m("gauge"), () => showScreen("dashboard"), "Dashboard", screen === "dashboard" ? t.accent : undefined)))
         .child(cell("factory-new", I("plus"), startSession, "New session"))
         .child(cell("factory-agents", I("circle-check"), agentsDialog, needing ? `${needing} need attention` : "Agents", needing ? t.accent : working ? t.working : undefined))
-        .child(cell("factory-history", this.m("history"), () => showScreen("history"), "Histórico", screen === "history" ? t.accent : undefined))
+        .when(on("history"), (el) => el.child(cell("factory-history", this.m("history"), () => showScreen("history"), "Histórico", screen === "history" ? t.accent : undefined)))
         .child(this.accountRow(t, true));
     }
     return v_flex().size_full().pt(4).gap(1)
       .child(this.nav(t, "factory-home", this.m("house"), "Home", showHome, null, atHome))
-      .child(this.nav(t, "factory-dashboard", this.m("gauge"), "Dashboard", () => showScreen("dashboard"), null, screen === "dashboard"))
+      .when(on("dashboard"), (el) => el.child(this.nav(t, "factory-dashboard", this.m("gauge"), "Dashboard", () => showScreen("dashboard"), null, screen === "dashboard")))
       .child(this.nav(t, "factory-new", I("plus"), "New session", startSession))
       .child(this.nav(t, "factory-agents", I("circle-check"), working ? `Agents · ${working} working` : "Agents",
         agentsDialog, this.badge(t, needing, true)))
-      .child(this.nav(t, "factory-history", this.m("history"), "Histórico", () => showScreen("history"), null, screen === "history"))
+      .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), "Histórico", () => showScreen("history"), null, screen === "history")))
       .child(div().h(3).flex_none())
       .child(this.accountRow(t, false));
   }

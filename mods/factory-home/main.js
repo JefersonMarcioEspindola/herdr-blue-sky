@@ -4,20 +4,12 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { checking, run, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec } from "herdr";
+import { checking, run, layout, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec } from "herdr";
 import * as accounts from "./accounts.js";
 import * as alias from "./alias.js";
 import config from "./config.js";
 
 const I = (name) => `mods/workspace-chrome/${name}.svg`;
-
-// A session's name from its first words, so the sidebar and the tab read well.
-function shortName(text) {
-  const words = text.replace(/\s+/g, " ").trim().split(" ");
-  const line = words.slice(0, 6).join(" ");
-  return line.length > 44 ? `${line.slice(0, 43)}…` : line;
-}
-
 
 // "My Projects" and "My-projects" are the same project.
 const same = (a) => String(a ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
@@ -68,7 +60,8 @@ export default class FactoryHome extends View {
     // Opened by itself as the Space picker: no composer there.
     if (props()?.pick) return;
     this.input = TextareaState.new({ placeholder: "Descreva uma tarefa ou faça uma pergunta", rows: 2 });
-    this.input.set_auto_grow(2, 6);
+    // Grows with the text up to about 600 px (28 lines), then scrolls inside.
+    this.input.set_auto_grow(2, 28);
     this.input.set_soft_wrap(true);
     // Enter or the button sends. Shift+Enter only breaks the line (the textarea has already added it).
     this.input.on("submit", (e, cx) => { if (!e?.shift) this.submit(cx); });
@@ -211,7 +204,6 @@ export default class FactoryHome extends View {
     const dest = this.destination(space, target).space;
     const sameSpace = dest && target === (dest.machine ?? "");
     const folder = this.folderFor(space, target);
-    const name = text ? shortName(text) : agent?.name;
     const args = {};
     // A pasta mostrada no campo é a pasta em que a sessão começa.
     if (!target && folder) args.folder = folder;
@@ -223,9 +215,10 @@ export default class FactoryHome extends View {
       if (text) args.task = text;
     }
     if (sameSpace) {
-      run("tab.new", { ...args, space: dest.id, ...(name && { name }) });
+      // The tab stays unnamed, so it follows the title the agent gives the conversation.
+      run("tab.new", { ...args, space: dest.id });
     } else {
-      run("space.new", { ...args, machine: target, ...(!target && folder && { name: baseName(folder) }), ...(name && { tab: name }) });
+      run("space.new", { ...args, machine: target, ...(!target && folder && { name: baseName(folder) }) });
     }
     run("layout.select", { stack: "main-stack", child: "main" });
     this.input.set_value("");
@@ -325,7 +318,7 @@ export default class FactoryHome extends View {
       .border_1()
       .border_color(t.border)
       .shadow_lg()
-      .child(Textarea.new(this.input).h(74).px(16).pt(15).font_family("Geist Mono").text_size(13).text_color(t.foreground))
+      .child(Textarea.new(this.input).min_h(74).max_h(600).px(16).pt(15).font_family("Geist Mono").text_size(13).text_color(t.foreground))
       .child(h_flex()
         .px(12)
         .pb(12)
@@ -339,6 +332,17 @@ export default class FactoryHome extends View {
         .child(send));
   }
 
+  // Opens this setup's own settings screen, from the top corner. Only where the layout has it.
+  setupButton(t) {
+    return h_flex().id("factory-bluesky").absolute().top(12).right(12).h(28).px(11).gap(7).items_center().rounded_full()
+      .bg(t.raised).text_size(11.8).text_color(t.muted).cursor_pointer()
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .tooltip("Configurações do Blue Sky")
+      .on_click(() => run("layout.select", { stack: "main-stack", child: "bluesky" }))
+      .child(svg("mods/factory-sidebar/blue-sky.svg").size(13).flex_none())
+      .child("Configurações");
+  }
+
   render(cx) {
     const t = theme();
     if (props()?.pick) return this.spacePicker(t);
@@ -348,8 +352,10 @@ export default class FactoryHome extends View {
     if (!target && !checking()) this.probe(space, cx);
     if (machineState === "ready" && this.agentRequest?.target !== target && !checking()) this.loadAgents(target, cx);
     if (machineState !== "ready") this.agentRequest = null;
+    const has = (node) => node?.id === "bluesky" || (node?.children ?? []).some(has);
     return v_flex()
       .size_full()
+      .relative()
       .child(v_flex()
         .size_full()
         .flex_1()
@@ -358,6 +364,7 @@ export default class FactoryHome extends View {
         .px(24)
         .pb(40)
       .child(div().mt(26).text_size(34).font_normal().text_color("#f2f2f2").child("No que vamos trabalhar?"))
-      .child(this.composer(t, space, target, machineState)));
+      .child(this.composer(t, space, target, machineState)))
+      .when(has(layout()), (el) => el.child(this.setupButton(t)));
   }
 }

@@ -12,7 +12,7 @@ import { theme, agents, panes, layout, run, shared, nextCommand, watchFolder, ex
 import * as store from "./store.js";
 import * as alias from "./alias.js";
 import { Recorder } from "./recorder.js";
-import { summarize } from "./summary.js";
+import { summarize, model } from "./summary.js";
 
 const ICON = (name) => `mods/worklog/${name}.svg`;
 const CHEVRON = (side) => `mods/workspace-chrome/chevron-${side}.svg`;
@@ -366,9 +366,9 @@ export default class Worklog extends View {
     return v_flex().id("wl-card").flex_none().p(14).gap(12).rounded(12).bg(t.surface).border_1().border_color(t.border)
       .child(h_flex().items_center()
         .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child(this.day === store.today() ? "TODAY" : store.dayLabel(this.day).toUpperCase()))
-        .when((this.days[this.day] ?? []).length > 0, (el) => el.child(div().id("wl-summarize").h(22).px(9).flex().items_center().rounded_full()
+        .when(model() !== "off" && (this.days[this.day] ?? []).length > 0, (el) => el.child(div().id("wl-summarize").h(22).px(9).flex().items_center().rounded_full()
           .bg(soft(t.accent)).text_size(11.5).text_color(busy ? t.dim : t.accent).cursor_pointer().hover((s) => s.bg(soft(t.accent, "3a")))
-          .tooltip("Asks Claude (haiku) to summarize the day. Uses a bit of the account limit.")
+          .tooltip(`Summarizes the day with ${model() === "auto" ? "the lightest model available" : model().split(":")[1]}. Uses a bit of the account limit.`)
           .on_click((_e, cx) => { this.summaryShut = null; this.summarizeDay(cx); }).child(busy ? "Summarizing…" : summary ? "Refresh" : "Summarize"))))
       .child(h_flex().gap(8)
         .child(this.stat(t, String(sum.entries), sum.entries === 1 ? "entry" : "entries"))
@@ -389,7 +389,7 @@ export default class Worklog extends View {
   summaryActions(t, summary) {
     const day = this.day, copied = this.copied === summary.at;
     return h_flex().gap(6).items_center()
-      .child(this.pill(t, "wl-sum-redo", this.summarizing === day ? "Summarizing…" : "Regenerate", false, (_e, cx) => this.summarizeDay(cx)))
+      .when(model() !== "off", (el) => el.child(this.pill(t, "wl-sum-redo", this.summarizing === day ? "Summarizing…" : "Regenerate", false, (_e, cx) => this.summarizeDay(cx))))
       .child(this.pill(t, "wl-sum-copy", copied ? "Copied" : "Copy MD", copied, (_e, cx) => {
         cx.write_to_clipboard(summaryMarkdown(store.dayLabel(day), summary.text));
         this.copied = summary.at;

@@ -1,4 +1,4 @@
-# Instala o template do Herdr no Windows. Veja docs/INSTALAR.md.
+# Instala o Herdr Blue Sky no Windows. Veja docs/INSTALAR.md.
 #   .\install.ps1                                  # pergunta o perfil
 #   .\install.ps1 -Perfil essencial                # sem GitHub/GitLab e sem Python
 #   .\install.ps1 -Perfil completo                 # tudo
@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Destino) { $Destino = if ($env:HERDR_APP_HOME) { $env:HERDR_APP_HOME } else { Join-Path $HOME ".config\herdr-app" } }
 # Mods que precisam de CLI do provedor (gh/glab) ou de Python: ficam de fora do perfil essencial.
-$soCompleto = @("esteira", "agent-control", "factory-dashboard", "factory-history", "factory-home", "factory-sidebar", "hide-names", "worklog")
+$soCompleto = @("blue-sky", "esteira", "agent-control", "factory-dashboard", "factory-history", "factory-home", "factory-sidebar", "hide-names", "worklog")
 
 if ($Overlay) {
   $Overlay = (Resolve-Path $Overlay).Path

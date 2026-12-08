@@ -9,8 +9,8 @@
 ## macOS e Linux
 
 ```sh
-git clone https://github.com/JefersonMarcioEspindola/herdr-template
-cd herdr-template
+git clone https://github.com/JefersonMarcioEspindola/herdr-blue-sky
+cd herdr-blue-sky
 ./install.sh
 ```
 
@@ -41,7 +41,8 @@ A pasta de destino é `%USERPROFILE%\.config\herdr-app`. Use `-Perfil essencial`
 
 1. Abra o Herdr e escolha o layout: `blue-sky` (perfil completo: Home, Dashboard, Histórico, Changes, Branch, Backlog e Worklog) ou `main` (perfil essencial).
 2. No primeiro uso aparece o popup de configuração. Para reabrir: `⌘⇧P` → "Configurar Herdr".
-3. Para mudar contas, ícones ou provedor: edite `~/.config/herdr-app/template.config.json` e rode o instalador de novo.
+3. Para mudar contas, provedor ou o modelo do resumo: na Home, botão **Configurações**. Vale sem reinstalar.
+4. Ícones dos workspaces (e tudo, no perfil `essencial`): edite `~/.config/herdr-app/template.config.json` e rode o instalador de novo.
 
 ## Atualizar
 
@@ -59,7 +60,7 @@ Apague as pastas em `~/.config/herdr-app/mods/` que vieram daqui, ou restaure um
 | O popup de configuração aparece toda vez | Clique em **Salvar** (ou "Agora não"); isso grava `setup.done` |
 | "O gh não está logado" no Backlog ou na Branch | `gh auth login` (GitLab: `glab auth login`) |
 | Não quero GitHub nenhum | `"provider": "none"` em `template.config.json` e rode o instalador de novo |
-| Mudei a configuração e nada mudou | Rode o instalador de novo: é ele que escreve a configuração em cada mod |
+| Editei o arquivo à mão e nada mudou | Rode o instalador de novo: é ele que escreve a configuração em cada mod |
 | A foto ou o ícone do workspace não aparece | O nome em `spaceIcons` é o do workspace em minúsculas, e o arquivo fica em `space-icons/` |
 | Um mod do `completo` falha no Windows | Use o perfil `essencial` (ou WSL): ele chama `sh` e `python3` |
 

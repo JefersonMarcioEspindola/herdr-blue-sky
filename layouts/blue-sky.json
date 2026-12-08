@@ -152,6 +152,15 @@
                   },
                   "background": "background",
                   "radius": 10
+                },
+                {
+                  "id": "bluesky",
+                  "type": "block",
+                  "content": {
+                    "mod": "blue-sky"
+                  },
+                  "background": "background",
+                  "radius": 10
                 }
               ],
               "active": "main",

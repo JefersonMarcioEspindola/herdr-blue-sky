@@ -6,5 +6,6 @@
   ],
   "spaceIcons": {},
   "dashboardNote": null,
-  "esteira": { "inProgressLabel": "em-andamento" }
+  "esteira": { "inProgressLabel": "em-andamento" },
+  "worklog": { "model": "auto" }
 }

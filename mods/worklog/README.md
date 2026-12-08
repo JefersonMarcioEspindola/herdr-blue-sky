@@ -14,8 +14,10 @@ Depois cole `AGENTS.md` desta pasta no CLAUDE.md. Com várias contas do Claude, 
 
 ## Dados
 `~/.config/herdr-app/worklog/<dia>.json` (um por dia), `summaries/` e `inbox/`. Tudo local.
-"Resumir" chama `claude -p` (haiku, sem ferramentas, sem salvar no histórico) com os registros do dia:
-o texto vai para a Anthropic e gasta um pouco do limite da conta.
+O resumo ("Summarize") só roda quando você clica, com o modelo escolhido na tela de Configurações:
+no automático, o mais leve do agente selecionado na Home. Pelo Claude Code é `claude -p`, sem ferramentas
+e sem salvar no histórico; o texto vai para a Anthropic. Pelo Antigravity é `agy -p`, em sandbox; o texto
+vai para o Google e a conversa pode ficar no histórico dele. Nos dois, gasta um pouco do limite da conta.
 
 ## Limites
 - Só registra com o Herdr aberto no layout que tem o gravador.

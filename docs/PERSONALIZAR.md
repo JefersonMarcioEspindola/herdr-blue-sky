@@ -1,6 +1,8 @@
 # Personalizar: `template.config.json`
 
-Um arquivo só guarda o que muda de pessoa para pessoa. O instalador o copia para `~/.config/herdr-app/template.config.json` (se ainda não existir) e escreve o conteúdo em cada mod que o usa. Por isso, **depois de editar, rode o instalador de novo**.
+> **O jeito fácil:** na Home, botão **Configurações**. A tela edita este arquivo e aplica na hora, sem reinstalar. O que vem abaixo é para quem prefere editar à mão ou usa o perfil `essencial`.
+
+Um arquivo só guarda o que muda de pessoa para pessoa. O instalador o copia para `~/.config/herdr-app/template.config.json` (se ainda não existir) e escreve o conteúdo em cada mod que o usa. Por isso, **depois de editar à mão, rode o instalador de novo**.
 
 Sem o arquivo, tudo usa o padrão: uma conta do Claude Code, GitHub, sem ícones.
 
@@ -17,7 +19,8 @@ Sem o arquivo, tudo usa o padrão: uma conta do Claude Code, GitHub, sem ícones
     "logo escuro": { "file": "logo-escuro", "bg": "#ffffff" }
   },
   "dashboardNote": "Pessoal e Trabalho dividem o mesmo limite.",
-  "esteira": { "inProgressLabel": "em-andamento" }
+  "esteira": { "inProgressLabel": "em-andamento" },
+  "worklog": { "model": "auto" }
 }
 ```
 
@@ -43,6 +46,10 @@ A primeira da lista é a padrão. As contas alimentam o uso do modelo (limites d
 **`dashboardNote`**: uma frase opcional embaixo do uso das contas no Dashboard (por exemplo, duas contas que dividem o mesmo limite). `null` esconde.
 
 **`esteira.inProgressLabel`**: a label que marca uma issue como "em andamento". Muda o que a Esteira mostra em AGORA e em FILA. No Bitbucket, que não tem labels, o estado `open` da issue faz esse papel.
+
+**`worklog.model`**: quem faz o resumo do dia. `auto` (o mais leve do agente selecionado na Home), `off` (esconde o botão), `claude:NOME` (como `claude:sonnet`) ou `agy:ID` (um id da lista `agy models`).
+
+O que mostrar e o ocultar nomes não ficam neste arquivo: são chaves da tela de Configurações, guardadas pelo próprio Herdr.
 
 ## O que não está no arquivo
 

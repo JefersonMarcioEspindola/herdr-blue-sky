@@ -1,4 +1,4 @@
-Herdr Template
+Herdr Blue Sky
 
 Parte deste repositório deriva de mods que acompanham o Herdr, licenciados sob Apache-2.0
 (https://www.apache.org/licenses/LICENSE-2.0). Esses arquivos foram modificados, e cada um traz
@@ -12,8 +12,10 @@ a indicação no início:
 
 Outros mods desta pasta (por exemplo `agents`, `files`, `menu`, `toast`) seguem o formato
 dos mods embutidos do Herdr e podem conter trechos deles, também sob Apache-2.0.
-O mod `better-alerts` foi escrito a partir do mod de mesmo propósito do repositório munza/herdr-mods:
-confira a licença de lá antes de redistribuir.
+O mod `better-alerts` foi escrito a partir do mod de mesmo propósito do repositório
+https://github.com/munza/herdr-mods (Copyright 2026 Tawsif Aqib, Apache-2.0), com modificações.
+
+O texto da Apache-2.0 está em LICENSE-Apache-2.0.
 
 Os ícones em icons/ trazem as licenças próprias na pasta (LICENSE-LobeHub.txt, LICENSE-Lucide.txt, LICENSES.md).
 

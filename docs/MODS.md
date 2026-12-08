@@ -10,7 +10,7 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 | `esteira` | Aba **Backlog**: issues e PRs do repositório (agora, em revisão, fila, entregue com GIF) | CLI do provedor | completo |
 | `files` | Navegador de arquivos da pasta em foco, com prévia | | essencial |
 | `changes-plus` | Arquivos alterados e diff, em três modos: **Agora** (o que falta commitar), **Branch** (tudo o que a branch mudou desde a main, master ou develop) e **Último commit**. Arquivos por pasta, filtro, marca de "visto" e copiar caminho. Setas ↑ ↓ ou ‹ › passam de um arquivo ao outro. Clicar num commit do grafo da aba Branch abre o diff dele aqui (um quarto modo, "Commit abc1234") | `git` | essencial |
-| `worklog` | Aba **Worklog**: o que os agentes fizeram, dia a dia, com resumo do dia pelo Claude Haiku. Veja o [README](../mods/worklog/README.md) | Python 3, `claude` | completo |
+| `worklog` | Aba **Worklog**: o que os agentes fizeram, dia a dia, com resumo do dia pelo Claude Code ou pelo Antigravity. Veja o [README](../mods/worklog/README.md) | Python 3; `claude` ou `agy` para o resumo | completo |
 | `agent-control` | Painel do agente: troca modelo e effort, mostra limites e uso da sessão (Claude Code) | Python 3 | completo |
 
 ## Layouts e telas
@@ -31,6 +31,7 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 
 | Mod | O que faz | Precisa de | Perfil |
 | --- | --- | --- | --- |
+| `blue-sky` | Tela de **Configurações**, aberta pelo canto da Home | Python 3 | completo |
 | `factory-home` | Tela inicial: pergunta o que fazer e abre a sessão | Python 3 | completo |
 | `factory-agents` | Escolha do agente da próxima sessão | | essencial |
 | `factory-folders` | Pastas dos projetos, para escolher onde abrir a sessão | | essencial |
@@ -58,7 +59,7 @@ O Herdr traz mods próprios (por exemplo os `sheet-*` do layout "sheet"). Eles n
 
 ## Quem usa a configuração
 
-Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history` e `factory-dashboard` (provedor; o primeiro também contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche.
+Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history` e `factory-dashboard` (provedor; o primeiro também contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche. A tela de Configurações (`blue-sky`) edita o arquivo e atualiza esses `config.js` sem reinstalar.
 
 ## Escrever o seu
 

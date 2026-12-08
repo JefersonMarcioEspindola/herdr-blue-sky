@@ -17,8 +17,8 @@ minha-camada/
 ```
 
 ```sh
-git clone https://github.com/JefersonMarcioEspindola/herdr-template
-./herdr-template/install.sh --overlay ./minha-camada --perfil completo
+git clone https://github.com/JefersonMarcioEspindola/herdr-blue-sky
+./herdr-blue-sky/install.sh --overlay ./minha-camada --perfil completo
 ```
 
 A ordem é: mods e layouts do template → seus `themes/`, `layouts/`, `space-icons/`, `keys.json`, `settings.json`, `AGENTS.local.md`. Atualizar o template depois é um `git pull` e o mesmo comando.
@@ -31,11 +31,11 @@ Faça o fork quando você quer **mudar o comportamento**, não só a configuraç
 
 1. Fork no GitHub (ou importe para o GitLab/Bitbucket).
 2. Mude o que quiser em `mods/` e `layouts/`.
-3. Se mexer em um arquivo que existe em várias cópias (`provider.js`, `accounts.js`, `alias.js`), edite a cópia oficial e rode `./scripts/sync-shared.sh`.
+3. Se mexer em um arquivo que existe em várias cópias (`provider.js`, `accounts.js`, `alias.js`, `models.js`), edite a cópia oficial e rode `./scripts/sync-shared.sh`.
 4. Teste com `herdr-app check mods/NOME` e rode `./scripts/verificar.sh`, que confere todos os mods, as cópias compartilhadas e se sobrou dado pessoal.
 5. Instale com `./install.sh`. Combine com o caminho 1: o fork é o código, a camada é a sua configuração.
 
-Para puxar novidades do original: `git remote add upstream https://github.com/JefersonMarcioEspindola/herdr-template && git pull upstream main`.
+Para puxar novidades do original: `git remote add upstream https://github.com/JefersonMarcioEspindola/herdr-blue-sky && git pull upstream main`.
 
 ## Receitas
 
