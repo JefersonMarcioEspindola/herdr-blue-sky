@@ -45,7 +45,7 @@ Troque `provider` em `template.config.json`. Veja [PROVEDORES](PROVEDORES.md); s
 
 ### "Não uso nenhum provedor"
 
-`"provider": "none"` e o perfil `essencial`. Você fica com a aba Branch (grafo de commits só com `git`), arquivos, mudanças e notificações.
+`"provider": "none"` e o perfil `essencial`. Você fica com arquivos, mudanças e notificações. A aba Branch (só `git`) é instalada, mas o único layout pronto que a mostra é o `blue-sky`.
 
 ### "Quero uma tela voltada a CI/CD"
 
@@ -54,7 +54,7 @@ A Esteira mostra o fluxo de trabalho por issues e PRs. Para um fluxo de pipeline
 1. Copie `mods/esteira` para `mods/pipelines` e mude o `title` em `mod.json`.
 2. Em `provider.js`, acrescente uma função `pipelines(exec, cwd)` por provedor. Exemplos de comando: `gh run list --json databaseId,name,status,conclusion,headBranch,url,createdAt` (GitHub) e `glab ci list -F json` (GitLab). Devolva `[{ id, name, branch, status, url, createdAt }]`.
 3. Em `main.js`, troque a leitura (`read`) por `provider.pipelines(...)` e desenhe as linhas com status (a Esteira já tem o desenho de lista, ícones e tempo relativo para copiar).
-4. Acrescente um bloco `{ "id": "pipelines", "type": "block", "content": { "mod": "pipelines" } }` no `panel-body` de um layout (veja `layouts/esteira.json`).
+4. Acrescente um bloco `{ "id": "pipelines", "type": "block", "content": { "mod": "pipelines" } }` no `panel-body` de um layout (veja `layouts/blue-sky.json`).
 5. `./scripts/sync-shared.sh`, `herdr-app check mods/pipelines`, instale.
 
 O cartão da aba Branch já mostra o resultado dos checks do PR (`N checks falhando`, `checks ok`) para os provedores que o informam.

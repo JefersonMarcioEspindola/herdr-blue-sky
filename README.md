@@ -2,7 +2,7 @@
 
 Uma configuração pronta do [Herdr](https://herdr.dev). Você instala, escolhe um layout e ajusta ao seu jeito.
 
-Vem com 41 mods, 7 layouts, temas e instalador para macOS, Linux e Windows. Funciona com GitHub, GitLab, Bitbucket ou só `git`.
+Vem com 38 mods, 5 layouts, temas e instalador para macOS, Linux e Windows. Funciona com GitHub, GitLab, Bitbucket ou só `git`.
 
 <p align="center"><img src="docs/setup.png" alt="Popup de configuração inicial" width="520"></p>
 
@@ -32,32 +32,43 @@ O instalador pergunta. Na dúvida, comece pelo **essencial**.
 
 | | `essencial` | `completo` |
 | --- | --- | --- |
-| Painéis, popup de configuração, notificações | sim | sim |
-| Aba **Branch** com grafo de commits | sim | sim |
-| Esteira (issues e PRs), Dashboard, Histórico, uso do Claude | não | sim |
+| Painéis, Changes, popup de configuração, notificações | sim | sim |
+| Home, Dashboard, Histórico, Backlog, Worklog, uso do Claude | não | sim |
+| Layout pronto | `main` | `blue-sky` |
 | Precisa de | `git` | Python 3 e `gh`, `glab` ou app password do Bitbucket |
+
+A aba **Branch** só precisa de `git` e é instalada nos dois perfis, mas o único layout pronto que a mostra é o `blue-sky`.
 
 ## O que você vê
 
-**Home.** Descreva a tarefa, escolha agente, pasta e Space. A sessão abre.
+### Barra lateral
+
+| Changes | Branch | Backlog | Worklog |
+| :---: | :---: | :---: | :---: |
+| ![Changes](docs/changes.png) | ![Branch](docs/branch.png) | ![Backlog](docs/backlog.png) | ![Worklog](docs/worklog.png) |
+
+- **Changes:** arquivos por pasta, diff com quebra de linha, filtro, marca de "visto" e copiar caminho.
+- **Branch:** grafo de commits e o cartão do pull request.
+- **Backlog:** issues e pull requests em andamento, em revisão, na fila e entregues.
+- **Worklog:** o que os agentes fizeram em cada dia, com resumo pelo Claude Haiku.
+
+### Home
+
+Descreva a tarefa, escolha agente, pasta e Space. **Enter** envia, **Shift+Enter** quebra a linha.
 
 ![Home](docs/home.png)
 
-**Histórico.** Conversas do Claude Code de todas as suas contas. Um clique retoma.
+### Dashboard
+
+Uso das contas do Claude Code, dias trabalhados e pull requests.
+
+![Dashboard](docs/dashboard.png)
+
+### Histórico
+
+Conversas do Claude Code de todas as suas contas. Um clique retoma.
 
 ![Histórico](docs/historico.png)
-
-**Branch.** Grafo de commits desenhado, com lanes coloridas, merges e o cartão do pull request.
-
-<p align="center"><img src="docs/branch.png" alt="Aba Branch" width="360"></p>
-
-**Dashboard.** Uso das contas do Claude Code, dias trabalhados e pull requests.
-
-![Dashboard](preview.png)
-
-**Repositórios.** Lista com filtro por dono e busca.
-
-![Repositórios](docs/repositorios.png)
 
 <sub>Todas as imagens usam dados de demonstração.</sub>
 
@@ -67,11 +78,9 @@ Troque quando quiser com `herdr-app do layout.switch --name NOME`.
 
 | Layout | Para quem | Perfil |
 | --- | --- | --- |
-| `essencial` | Quem quer o básico mais a aba Branch | essencial |
-| `esteira` | O essencial mais issues e PRs | completo |
-| `factory` | Tudo: Home, Dashboard, Histórico, contas | completo |
+| `blue-sky` | Tudo: Home, Dashboard, Histórico, barra lateral e contas | completo |
 | `main` | O padrão do Herdr | essencial |
-| `main-names` | O `main` com apelidos, para gravar a tela sem mostrar nomes | essencial |
+| `main-names` | O `main` com apelidos, para gravar a tela sem mostrar nomes | completo |
 | `terminals` | Barra superior com Spaces e abas | essencial |
 | `win98` | Brincadeira com visual Windows 98 | essencial |
 
@@ -102,7 +111,7 @@ Depois de editar, rode o instalador de novo. Todos os campos: [PERSONALIZAR](doc
 | --- | --- | --- | --- | --- |
 | Grafo de commits (Branch) | sim | sim | sim | sim |
 | Cartão do PR (Branch) | sim | sim* | sim* | não |
-| Esteira (issues e PRs) | sim | sim* | sim* | não |
+| Backlog (issues e PRs) | sim | sim* | sim* | não |
 | Dashboard e repositórios | sim | sim* | parcial* | não |
 
 \* Escrito pela documentação, ainda não testado com conta real. No Bitbucket o Dashboard fica sem calendário de contribuições. Detalhes: [PROVEDORES](docs/PROVEDORES.md#o-dashboard-em-cada-provedor).
@@ -135,7 +144,7 @@ Se algo falhar, abra uma issue. Ajustes de provedor ficam em um arquivo só: [`p
 - [PERSONALIZAR](docs/PERSONALIZAR.md): todos os campos do `template.config.json`
 - [PROVEDORES](docs/PROVEDORES.md): GitHub, GitLab, Bitbucket e como adicionar outro
 - [FORK](docs/FORK.md): seu fork ou sua camada, e CI/CD
-- [MODS](docs/MODS.md): o que cada um dos 41 mods faz
+- [MODS](docs/MODS.md): o que cada um dos 38 mods faz
 - [DASHBOARD](docs/DASHBOARD.md): limites do Claude Code e visão do GitHub
 - [esteira-guia.md](esteira-guia.md): regras para seus agentes criarem issues e PRs
 - [CONTRIBUTING](CONTRIBUTING.md): testar e mandar mudanças
@@ -144,8 +153,8 @@ Se algo falhar, abra uma issue. Ajustes de provedor ficam em um arquivo só: [`p
 <summary>Mapa de pastas</summary>
 
 ```
-mods/          os 41 mods (cada pasta é um mod)
-layouts/       os 7 layouts
+mods/          os 38 mods (cada pasta é um mod)
+layouts/       os 5 layouts
 themes/ icons/ cores e ícones
 docs/          guias e imagens
 scripts/       verificar.sh e sync-shared.sh

@@ -61,7 +61,9 @@ async function thumbnail(url) {
   const script = `mkdir -p "$1"; f="$1/$2"; out=""
 for e in gif png jpg webp svg; do [ -s "$f.$e" ] && { out="$f.$e"; break; }; done
 if [ -z "$out" ]; then
-if [ -n "$5" ]; then gh api -H "Accept: application/vnd.github.raw" "$5" >"$f.tmp" 2>/dev/null || { rm -f "$f.tmp"; exit 1; }
+if [ -n "$5" ]; then ok=""; set -f
+for a in $5; do gh api -H "Accept: application/vnd.github.raw" "$a" >"$f.tmp" 2>/dev/null && { ok=1; break; }; done
+set +f; [ -n "$ok" ] || { rm -f "$f.tmp"; exit 1; }
 else
 if [ "$4" = 1 ]; then t=$(gh auth token 2>/dev/null); fi
 if [ -n "$t" ]; then curl -fsSL --max-time 20 --max-filesize 15000000 -H "Authorization: Bearer $t" -o "$f.tmp" "$3" || { rm -f "$f.tmp"; exit 1; }
@@ -79,8 +81,10 @@ esac`;
   try {
     // A file of a repo (github.com/<owner>/<repo>/raw|blob/<branch>/<path>, a picture committed with the work) is
     // fetched through the GitHub API with the person's own gh login, so it also works for a private repo.
-    const repoFile = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:raw|blob)\/([^/]+)\/([^?#]+)/.exec(url);
-    const api = repoFile ? `repos/${repoFile[1]}/${repoFile[2]}/contents/${repoFile[4]}?ref=${repoFile[3]}` : "";
+    // A branch name may have "/" (feat/x) and the URL doesn't say where it ends: try each split, in order.
+    const repoFile = /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:raw|blob)\/([^?#]+)/.exec(url);
+    const parts = repoFile ? repoFile[3].split("/") : [];
+    const api = parts.slice(1).map((_, i) => `repos/${repoFile[1]}/${repoFile[2]}/contents/${parts.slice(i + 1).join("/")}?ref=${parts.slice(0, i + 1).join("/")}`).join(" ");
     const r = await exec("sh", ["-c", script, "sh", dir, name, url, github(url) ? "1" : "0", api], { timeout: 30000 });
     const [file, w, h] = r.stdout.trim().split("\n").pop().split(" ");
     if (r.code !== 0 || !file) return null;
@@ -98,7 +102,7 @@ async function repoDir(cwd) {
   const r = await exec("sh", ["-c", 'for d in "$1"/*/; do [ -d "${d}.git" ] && echo "${d%/}"; done', "sh", cwd], { timeout: 8000 }).catch(() => null);
   const list = (r?.stdout ?? "").split("\n").filter(Boolean);
   if (list.length === 1) return { dir: list[0] };
-  if (list.length > 1) return { error: `Há ${list.length} repositórios dentro desta pasta. Abra um terminal dentro de um deles.` };
+  if (list.length > 1) return { error: `This folder holds ${list.length} repositories. Open a terminal inside one of them.` };
   return { dir: cwd };
 }
 
@@ -108,7 +112,7 @@ async function read(start) {
   const loc = await repoDir(start);
   if (loc.error) return { error: loc.error };
   const provider = pick(config.provider);
-  if (!provider) return { error: "Esta Esteira está desligada: o provedor em template.config.json é \"none\"." };
+  if (!provider) return { error: "Backlog is off: the provider in template.config.json is \"none\"." };
   return provider.readRepo(exec, loc.dir, MAX);
 }
 
@@ -151,6 +155,12 @@ export function preview(body, lines = 6) {
 }
 
 const RANK = { blocked: 3, done: 2, working: 1, idle: 0 };
+
+// A theme color made translucent, for soft fills (the same as the Worklog panel).
+const soft = (color, alpha = "22") => (/^#[0-9a-f]{6}/i.test(color) ? `${color.slice(0, 7)}${alpha}` : color);
+const CHEVRON = (side) => `mods/workspace-chrome/chevron-${side}.svg`;
+// An issue's headings as bold lines: at panel width, real headings take half the card.
+const compact = (body) => String(body).replace(/^#{1,6}\s+(.+)$/gm, "**$1**\n");
 
 export default class Esteira extends View {
   init(_props, cx) {
@@ -221,14 +231,16 @@ export default class Esteira extends View {
     }
   }
 
-  // A section title: a bar, the name and the count. Clicking it folds the section.
-  section(t, id, label, count) {
-    return h_flex().id(`sec-${id}`).items_center().gap(8).px(4).py(10).flex_none().cursor_pointer().rounded(6)
+  // A section title: its color, the name, the count and a chevron. Clicking it folds the section.
+  section(t, id, label, count, color) {
+    return h_flex().id(`sec-${id}`).h(30).mt(6).px(6).gap(8).flex_none().items_center().cursor_pointer().rounded(7)
       .hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => { if (this.closed.has(id)) this.closed.delete(id); else this.closed.add(id); cx.notify(); })
-      .child(div().w(10).flex_none().text_size(10).text_color(t.dim).child(this.closed.has(id) ? "▸" : "▾"))
-      .child(div().text_size(11).font_medium().text_color(t.foreground).child(label))
-      .when(count !== undefined, (el) => el.child(div().text_size(11).text_color(t.muted).child(String(count))));
+      .child(div().size(7).flex_none().rounded_full().bg(color))
+      .child(div().text_size(11).font_semibold().text_color(t.foreground).child(label))
+      .child(div().h(17).min_w(20).px(6).flex().flex_none().items_center().justify_center().rounded_full().bg(t.raised).text_size(10.5).text_color(t.muted).child(String(count)))
+      .child(div().flex_1())
+      .child(svg(CHEVRON(this.closed.has(id) ? "right" : "down")).size(12).flex_none().text_color(t.dim));
   }
 
   // The agent working in the shown space, as the card's status line.
@@ -253,16 +265,16 @@ export default class Esteira extends View {
     const data = isDemo ? demo() : entry?.data;
     const loading = Boolean(cwd) && this.inflight.has(cwd);
     const shell = (...children) => v_flex().id("esteira-root").on_size_change((size, cx) => { if (Math.abs(size.width - this.width) > 1) { this.width = size.width; cx.notify(); } }).size_full().min_h(0).bg(t.background).rounded(10).border(1).border_color(t.border).overflow_hidden().text_size(13).children(children);
-    const head = (name) => h_flex().h(46).flex_none().px(16).items_center().justify_between().border_b(1).border_color(t.border)
-      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(14).text_color(t.foreground).child(name))
+    const head = (name) => h_flex().h(42).flex_none().pl(14).pr(10).gap(8).items_center().border_b(1).border_color(t.border)
+      .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(13).text_color(t.foreground).child(name))
       .child(div().id("esteira-refresh").size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim)
-        .hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Atualizar")
+        .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Refresh")
         .on_click((_e, cx) => this.refresh(cx)).child(loading ? "…" : "↻"));
-    const note = (text) => div().px(16).pt(16).text_size(12.5).text_color(t.dim).child(text);
+    const note = (text) => div().m(12).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(12).text_color(t.dim).child(text);
 
-    if (on) return shell(head("Esteira"), note("A esteira lê o GitHub desta máquina. Este Space está em outra máquina."));
-    if (!cwd && !isDemo) return shell(head("Esteira"), note("Abra um Space para ver a fila do repositório."));
-    if (!data) return shell(head("Esteira"), note(entry?.error ?? "Carregando…"));
+    if (on) return shell(head("Backlog"), note("Backlog reads GitHub from this machine. This Space is on another one."));
+    if (!cwd && !isDemo) return shell(head("Backlog"), note("Open a Space to see the repository's queue."));
+    if (!data) return shell(head("Backlog"), note(entry?.error ?? "Loading…"));
 
     const name = hidden ? alias.project(data.repo.name) : data.repo.name;
     const label = (s) => (hidden ? alias.title(s) : s);
@@ -279,7 +291,7 @@ export default class Esteira extends View {
     const arrow = (id) => div().id(id).flex_none().text_size(13).text_color(t.dim).child("↗");
 
     const agent = this.working(space);
-    const stateText = { blocked: "precisa de você", done: "terminou", working: "construindo", idle: "parado" }[agent?.status ?? "idle"];
+    const stateText = { blocked: "needs you", done: "finished", working: "building", idle: "idle" }[agent?.status ?? "idle"];
     const stateColor = t[agent?.status] ?? t.dim;
     const tip = (el, issue) => (!hidden && issue.body?.trim() ? el.tooltip(preview(issue.body)) : el);
     // How far the issue's "Done when" list is: checked boxes over all boxes.
@@ -287,73 +299,89 @@ export default class Esteira extends View {
       const boxes = String(body ?? "").match(/^\s*[-*]\s+\[[ xX]\]/gm) ?? [];
       return { done: boxes.filter((b) => /[xX]/.test(b)).length, total: boxes.length };
     };
-    const segments = (done, total, color) => {
-      const n = Math.min(total, 8), on = Math.round((done / total) * n);
-      return h_flex().gap(3).flex_none().children(Array.from({ length: n }, (_, k) => div().w(14).h(4).rounded(2).bg(k < on ? color : t.border)));
-    };
+    const chip = (text, color) => div().h(18).px(7).flex().flex_none().items_center().rounded(5)
+      .bg(color ? soft(color, "1f") : t.raised).text_size(10.5).text_color(color ?? t.muted).child(text);
+    const empty = (text) => div().flex_none().mx(2).my(4).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(11.8).text_color(t.dim).child(text);
 
     const card = (issue) => {
       const prog = progress(issue.body);
       const finished = prog.total > 0 && prog.done === prog.total && agent?.status !== "working";
-      const text = finished ? "critérios prontos" : stateText;
+      const text = finished ? "criteria met" : stateText;
       const color = finished ? t.done : stateColor;
-      return tip(v_flex().id(`now-${issue.number}`).flex_none().mb(8).p(12).gap(10).rounded(10).border(1).border_color(t.border).bg(t.chrome)
-        .child(h_flex().gap(8).items_center()
+      const body = issue.body?.trim() ?? "";
+      // A scroll area takes all the height it may, so only a long text gets one.
+      const long = body.length > 420 || body.split("\n").length > 10;
+      return tip(v_flex().id(`now-${issue.number}`).flex_none().mt(4).mb(4).p(12).gap(10).rounded(12).border(1).border_color(soft(t.accent, "40")).bg(soft(t.accent, "0f"))
+        .child(h_flex().gap(6).items_center()
           .child(agent?.program?.icon
-            ? (agent.program.tint ? svg(agent.program.icon).size(16).flex_none().text_color(t.foreground) : image(agent.program.icon).w(16).h(16).flex_none())
-            : div().size(8).rounded(4).flex_none().bg(stateColor))
-          .child(div().flex_1().min_w(0).truncate().font_semibold().text_color(agent?.status === "working" ? t.working : t.foreground).child(`#${issue.number} ${label(issue.title)}`))
-          .child(div().id(`open-${issue.number}`).flex_none().text_size(13).text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground))
-            .on_click(open(issue.url)).child("↗")))
-        .child(h_flex().gap(8).items_center().pl(24)
-          .child(prog.total > 0
-            ? segments(prog.done, prog.total, finished ? t.done : t.working)
-            : agent?.status === "working"
-              ? svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)
-              : div().size(7).rounded(4).flex_none().bg(stateColor))
-          .child(div().text_size(12).text_color(color).child(prog.total > 0 ? `${text} · ${prog.done}/${prog.total}` : text))
+            ? (agent.program.tint ? svg(agent.program.icon).size(15).flex_none().text_color(t.foreground) : image(agent.program.icon).w(15).h(15).flex_none())
+            : div().size(8).rounded_full().flex_none().bg(stateColor))
+          .child(chip(`#${issue.number}`, t.accent))
+          .child(chip(text, color))
           .child(div().flex_1())
-          .child(div().text_size(11).text_color(t.muted).child(ago(issue.updatedAt))))
-        .when(Boolean(issue.body?.trim()), (el) => el.child(
-          div().id(`body-scroll-${issue.number}`).max_h(260).overflow_y_scrollbar().pr(6).text_size(12.5).text_color(t.muted)
-            .child(hidden ? "(texto da issue oculto)" : TextView.markdown(`body-${issue.number}`, issue.body).raw_html(false)))), issue);
+          .child(div().flex_none().text_size(10.8).text_color(t.dim).child(ago(issue.updatedAt)))
+          .child(div().id(`open-${issue.number}`).size(20).flex().flex_none().items_center().justify_center().rounded(5).text_size(13).text_color(t.muted)
+            .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Open on GitHub").on_click(open(issue.url)).child("↗")))
+        .child(div().text_size(13.5).font_semibold().line_height(1.4).text_color(t.foreground).child(label(issue.title)))
+        .when(prog.total > 0, (el) => el.child(h_flex().gap(8).items_center()
+          .child(div().flex_1().h(5).rounded_full().bg(t.raised).overflow_hidden()
+            .child(div().h_full().rounded_full().bg(finished ? t.done : t.accent).w(Math.max(0, Math.round((prog.done / prog.total) * Math.max(80, this.width - 110))))))
+          .child(div().flex_none().text_size(10.8).text_color(t.muted).child(`${prog.done}/${prog.total}`))))
+        .when(Boolean(body), (el) => el.child(
+          div().id(`body-scroll-${issue.number}`).p(10).rounded(9).bg(t.background).text_size(12).text_color(t.muted)
+            .when(long, (x) => x.h(240).overflow_y_scrollbar())
+            .child(hidden ? "(issue text hidden)" : TextView.markdown(`body-${issue.number}`, compact(body)).raw_html(false)))), issue);
     };
 
-    const row = (issue) => tip(h_flex().id(`q-${issue.number}`).h(34).px(4).gap(12).flex_none().items_center().rounded(7).cursor_pointer()
+    const row = (issue) => tip(h_flex().id(`q-${issue.number}`).h(34).px(6).gap(10).flex_none().items_center().rounded(7).cursor_pointer()
       .hover((s) => s.bg(t.hover)).on_click(open(issue.url))
-      .child(div().w(34).flex_none().text_color(t.muted).text_size(12).child(`#${issue.number}`))
-      .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(label(issue.title)))
+      .child(div().w(40).flex_none().flex().child(chip(`#${issue.number}`)))
+      .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.foreground).child(label(issue.title)))
       .child(arrow(`qa-${issue.number}`)), issue);
 
     const delivered = (pr, waiting = false) => {
       const url = firstImage(pr.body);
       const thumb = url && !hidden ? this.thumbs[url] : null;
-      // The recorded ratio, in a small box beside the title: 104px wide, at most 64px tall (then narrower).
-      const h = thumb ? Math.min(64, Math.round(104 / thumb.ratio)) : 0;
+      // The recorded ratio, in a small box beside the title: 84px wide, at most 52px tall (then narrower).
+      const h = thumb ? Math.min(52, Math.round(84 / thumb.ratio)) : 0;
       const w = thumb ? Math.round(h * thumb.ratio) : 0;
-      return h_flex().id(`pr-${pr.number}`).px(4).py(8).gap(12).flex_none().items_center().rounded(8).cursor_pointer()
-        .hover((s) => s.bg(t.hover)).on_click(open(pr.url))
+      return h_flex().id(`pr-${pr.number}`).p(8).mt(4).gap(10).flex_none().items_center().rounded(10).bg(t.surface).cursor_pointer()
+        .hover((s) => s.bg(t.raised)).on_click(open(pr.url))
         .when(Boolean(thumb), (el) => el.child(div().relative().w(w).h(h).flex_none().rounded(6).overflow_hidden().bg(t.chrome).border(1).border_color(t.border)
           .child(image(thumb.path).size_full())
           .when(thumb.gif, (g) => g.child(div().absolute().bottom(3).right(3).px(4).rounded(3).bg("#000000b0").text_size(9.5).font_semibold().text_color("#ffffff").child("▶ GIF")))))
-        .child(v_flex().flex_1().min_w(0).gap(2)
-          .child(div().truncate().text_color(t.foreground).child(label(pr.title)))
-          .child(div().text_size(11.5).text_color(waiting ? t.working : t.muted).child(waiting ? `pr-${pr.number} · aguardando merge · ${ago(pr.updatedAt)}` : `pr-${pr.number} · ${ago(pr.mergedAt)}`)))
+        .child(v_flex().flex_1().min_w(0).gap(4)
+          .child(div().truncate().text_size(12.5).text_color(t.foreground).child(label(pr.title)))
+          .child(h_flex().gap(6).items_center()
+            .child(chip(`PR ${pr.number}`))
+            .when(waiting, (el) => el.child(chip("awaiting merge", t.working)))
+            .child(div().text_size(10.8).text_color(t.dim).child(ago(waiting ? pr.updatedAt : pr.mergedAt)))))
         .child(arrow(`pa-${pr.number}`));
     };
 
+    // The four counts at a glance.
+    const stat = (value, text, color) => v_flex().flex_1().min_w(0).items_center().gap(1)
+      .child(div().text_size(18).font_semibold().text_color(value ? color : t.dim).child(String(value)))
+      .child(div().text_size(10.2).text_color(t.dim).child(text));
+    const stats = h_flex().flex_none().mt(10).mb(2).py(10).rounded(12).bg(t.surface).border_1().border_color(t.border)
+      .child(stat(now.length, "now", t.accent))
+      .child(stat(review.length, "review", t.working))
+      .child(stat(queue.length, "queue", t.foreground))
+      .child(stat(done.length, "shipped", t.done));
+
     return shell(
       head(name),
-      v_flex().id("esteira-list").flex_1().min_h(0).px(12).pb(10).overflow_y_scrollbar().mode("always")
-        .child(this.section(t, "now", "AGORA", now.length))
-        .children(this.closed.has("now") ? [] : now.length ? now.map(card) : [div().px(4).pb(6).text_size(12).text_color(t.dim).child(`Nada em andamento. Marque uma issue com a label ${LABEL}.`)])
-        .when(review.length > 0, (el) => el.child(this.section(t, "review", "EM REVISÃO", review.length))
+      v_flex().id("esteira-list").flex_1().min_h(0).px(12).pb(12).overflow_y_scrollbar()
+        .child(stats)
+        .child(this.section(t, "now", "NOW", now.length, t.accent))
+        .children(this.closed.has("now") ? [] : now.length ? now.map(card) : [empty(`Nothing in progress. Add the ${LABEL} label to an issue.`)])
+        .when(review.length > 0, (el) => el.child(this.section(t, "review", "IN REVIEW", review.length, t.working))
           .children(this.closed.has("review") ? [] : review.map((pr) => delivered(pr, true))))
-        .child(this.section(t, "queue", "FILA", queue.length))
+        .child(this.section(t, "queue", "QUEUE", queue.length, t.muted))
         .child(this.closed.has("queue") ? div()
           : queue.length <= 8
             // Short or empty: just the rows, no scroll box, so nothing reserves height.
-            ? v_flex().flex_none().children(queue.length ? queue.map(row) : [div().px(4).pb(6).text_size(12).text_color(t.dim).child("Fila vazia.")])
+            ? v_flex().flex_none().children(queue.length ? queue.map(row) : [empty("Queue is empty.")])
           // The box has a set height and the list fills it with a plain overflow scroll, like CSS `overflow: auto`.
           // (overflow_y_scrollbar() wraps the element and never passed its max height on, so nothing scrolled.)
           // The wheel stops at the box, so the panel behind it stays still.
@@ -363,11 +391,11 @@ export default class Esteira extends View {
             .child(v_flex().absolute().left_0().right(10).bottom_0().h(40).children(
               Array.from({ length: 10 }, (_v, i) => div().h(4).w_full().bg(`${t.background}${Math.round((i / 9) * 235).toString(16).padStart(2, "0")}`))))
             .child(Scrollbar.vertical("queue-scroll").mode("always").absolute().inset_0()))
-        .child(this.section(t, "done", "ENTREGUE", done.length))
-        .children(this.closed.has("done") ? [] : done.length ? shownDone.map(delivered) : [div().px(4).pb(6).text_size(12).text_color(t.dim).child("Nenhum PR mergeado ainda.")])
+        .child(this.section(t, "done", "SHIPPED", done.length, t.done))
+        .children(this.closed.has("done") ? [] : done.length ? shownDone.map((pr) => delivered(pr)) : [empty("No merged PRs yet.")])
         .when(done.length > SHOWN && !this.closed.has("done"), (el) => el.child(div().id("esteira-more").py(8).text_center().text_size(11.5).text_color(t.dim).cursor_pointer()
           .hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => { this.more = !this.more; cx.notify(); })
-          .child(this.more ? "ver menos" : "ver mais"))),
+          .child(this.more ? "show less" : "show more"))),
     );
   }
 }

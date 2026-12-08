@@ -1,10 +1,8 @@
-# Mod herdr-dashboard
+# Dashboard (mod factory-dashboard)
 
 Uma tela com quanto você já usou do limite de cada conta do Claude Code e o que andou fazendo no seu provedor (GitHub, GitLab ou Bitbucket).
 
-![Dashboard com uso das contas, dias trabalhados e pull requests](../preview.png)
-
-![Lista de repositórios com filtro por dono e busca](repositorios.png)
+![Dashboard com uso das contas, dias trabalhados e pull requests](dashboard.png)
 
 <sub>As imagens usam dados de demonstração.</sub>
 
@@ -21,7 +19,7 @@ Uma tela com quanto você já usou do limite de cada conta do Claude Code e o qu
 - A CLI do seu provedor com login feito: [`gh`](https://cli.github.com) (GitHub), `glab` (GitLab) ou um app password (Bitbucket). O que cada um mostra está em [PROVEDORES.md](PROVEDORES.md#o-dashboard-em-cada-provedor).
 - GitLab e Bitbucket ainda não foram testados com conta real.
 
-Para abrir: `herdr-app do tab.new --mod herdr-dashboard --name Dashboard` (atalho `⌘⇧U`, em [`keys.json`](../keys.json)).
+Para abrir: botão **Dashboard** na barra lateral do layout `blue-sky`.
 
 ## O que ele acessa
 

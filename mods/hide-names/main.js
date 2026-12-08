@@ -82,7 +82,7 @@ export default class WorkspaceStatus extends View {
     kept.busy = true;
     cx.spawn(async (cx) => {
       try {
-        const r = await exec("python3", ["-I", `${home()}/.config/herdr-app/mods/agent-control/limits.py`, ACCOUNT_DIRS[acc] ?? ""], { timeout: 25000 });
+        const r = await exec("python3", ["-I", `${home()}/.config/herdr-app/mods/agent-control/limits.py`, acc === ".claude" ? "" : `~/${acc}`], { timeout: 25000 });
         const d = JSON.parse(r.stdout);
         if (!d.error) kept.data = d;
       } catch { /* keeps the last reading */ }
@@ -99,17 +99,21 @@ export default class WorkspaceStatus extends View {
     if (term && cwd) { const old = shared("agent.target"); if (old?.terminal !== term || old?.cwd !== cwd) setShared("agent.target", { terminal: term, cwd }); }
     else { const tg = shared("agent.target"); term = tg?.terminal; cwd = tg?.cwd; }
     if (!term || !cwd) { if (this.chip) { this.chip = null; cx.notify(); } return; }
-    this.account = accountOf(term);
-    this.limitsFor(this.account, cx);
     cx.spawn(async (cx) => {
       try {
         const r = await exec("hc", ["ls", "--json"], { timeout: 8000 });
         const a = JSON.parse(r.stdout).terminals.find((x) => x.address === term);
         let chip = a ? { kind: a.agent, status: a.status } : null;
         if (a?.agent === "claude-code") {
-          const u = await exec("python3", ["-I", `${home()}/.config/herdr-app/mods/agent-control/usage.py`, cwd, ACCOUNT_DIRS[accountOf(term)] ?? ""], { timeout: 15000 });
+          const u = await exec("python3", ["-I", `${home()}/.config/herdr-app/mods/agent-control/usage.py`, term], { timeout: 15000 });
           const d = u.code === 0 ? JSON.parse(u.stdout) : null;
-          if (d && !d.none) chip = { ...chip, model: d.model, pct: Math.min(100, Math.round((d.context / (d.context > 200000 ? 1000000 : 200000)) * 100)) };
+          if (d && !d.none) {
+            // The plan limits are the account's: the folder the chat really runs in.
+            this.account = d.account;
+            this.limitsFor(d.account, cx);
+            chip = { ...chip, auto: d.effortless?.auto === true };
+            if (!d.empty) chip = { ...chip, model: d.model, effort: d.effort, pct: Math.min(100, Math.round((d.context / (d.context > 200000 || /^claude-[a-z]+-5(-|$)/.test(d.model ?? "") ? 1000000 : 200000)) * 100)) };
+          }
         }
         if (a?.agent === "antigravity") {
           // Antigravity prints "auto · Gemini 4 Hydrogen · medium" at the bottom right of its screen.

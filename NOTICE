@@ -8,7 +8,7 @@ a indicação no início:
   mods/hide-names      derivado do mod `workspace-status` do Herdr (versão 0.1.18)
   mods/pane-names      derivado do mod `pane` do Herdr (versão 0.1.18)
   mods/spaces-sidebar  derivado do mod `spaces` do Herdr (versão 0.1.16)
-  mods/changes         derivado do mod `changes` do Herdr (modos Branch e Último commit, navegação entre arquivos)
+  mods/changes-plus    derivado do mod `changes` do Herdr (modos Branch e Último commit, arquivos por pasta, filtro, marca de visto)
 
 Outros mods desta pasta (por exemplo `agents`, `files`, `menu`, `toast`) seguem o formato
 dos mods embutidos do Herdr e podem conter trechos deles, também sob Apache-2.0.

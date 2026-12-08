@@ -77,7 +77,7 @@ export default class Tabs extends View {
     if (!body) return;
     if (id === "git") {
       const enabled = shared("workspace.panels") ?? ["files", "changes"];
-      if (!enabled.includes("changes") || find(body, "changes")?.content?.mod !== "git-panel") return;
+      if (!enabled.includes("changes") || !find(body, "changes")) return;
       id = "changes";
     }
     if (!panel.hidden && body.active === id) run("layout.hide", { id: "panel" });
@@ -188,8 +188,10 @@ export default class Tabs extends View {
     const git = find(body, "changes")?.content?.mod === "git-panel";
     // names: the Esteira panel (queue of the repo) is one more child of the side panel.
     const esteira = find(body, "esteira")?.content?.mod === "esteira";
-    const branch = find(body, "branch")?.content?.mod === "factory-git";
-    this.syncPanel(space, panel, body, [...enabled, ...(esteira ? ["esteira"] : []), ...(branch ? ["branch"] : [])]);
+    const branch = find(body, "branch")?.content?.mod === "branch";
+    // names: the Worklog panel (what the agents did) is one more child too.
+    const worklog = find(body, "worklog")?.content?.mod === "worklog";
+    this.syncPanel(space, panel, body, [...enabled, ...(esteira ? ["esteira"] : []), ...(branch ? ["branch"] : []), ...(worklog ? ["worklog"] : [])]);
     // names: Editor toggles a pane, while Files, Search and Git switch the side panel.
     const toolButton = (id, label, icon, on, click) => h_flex().id(id).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
       .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
@@ -211,7 +213,8 @@ export default class Tabs extends View {
       .when(search, el => el.child(panelButton("search", "Search", "mods/workspace-chrome/search.svg")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", git ? "Git" : "Changes", "mods/changes/changes.svg")))
       .when(branch, el => el.child(panelButton("branch", "Branch", "mods/workspace-chrome/branch.svg")))
-      .when(esteira, el => el.child(panelButton("esteira", "Esteira", "mods/workspace-chrome/layers.svg")))
+      .when(esteira, el => el.child(panelButton("esteira", "Backlog", "mods/workspace-chrome/layers.svg")))
+      .when(worklog, el => el.child(panelButton("worklog", "Worklog", "mods/worklog/worklog.svg")))
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tabs-names/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/tabs-names/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/tabs-names/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));

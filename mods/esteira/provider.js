@@ -35,25 +35,25 @@ const github = {
         gh(["pr", "list", "--state", "open", "--limit", "20", "--json", "number,title,body,url,updatedAt,isDraft"]),
       ]);
     } catch (e) {
-      return { error: MISSING.test(String(e?.message ?? e)) ? "O gh (GitHub CLI) não está instalado." : String(e?.message ?? e) };
+      return { error: MISSING.test(String(e?.message ?? e)) ? "gh (GitHub CLI) is not installed." : String(e?.message ?? e) };
     }
     for (const x of r) {
       if (x.code === 0) continue;
       const why = (x.stderr || x.stdout || "").trim();
-      if (/not a git repository/i.test(why)) return { error: "Esta pasta não é um repositório git." };
-      if (/no git remotes|none of the git remotes|Could not resolve to a Repository/i.test(why)) return { error: "Este repo não tem um remote do GitHub." };
-      if (/auth login|not logged in|gh auth/i.test(why)) return { error: "O gh não está logado. Rode: gh auth login" };
+      if (/not a git repository/i.test(why)) return { error: "This folder is not a git repository." };
+      if (/no git remotes|none of the git remotes|Could not resolve to a Repository/i.test(why)) return { error: "This repo has no GitHub remote." };
+      if (/auth login|not logged in|gh auth/i.test(why)) return { error: "gh is not logged in. Run: gh auth login" };
       return { error: first(why) || `gh falhou (${x.code})` };
     }
     try { return { repo: json(r[0]), issues: json(r[1]), prs: json(r[2]), open: json(r[3]) }; }
-    catch { return { error: "Não consegui ler a resposta do gh." }; }
+    catch { return { error: "Couldn't read gh's answer." }; }
   },
   async currentPr(exec, cwd) {
     try {
       const r = await exec("gh", ["pr", "view", "--json", "number,title,url,state,isDraft,reviewDecision,statusCheckRollup"], { cwd, timeout: 30000 });
       if (!r.code) return { pr: json(r) };
-      return { pr: null, note: /no pull requests found/i.test(r.stderr) ? "Esta branch não tem pull request." : "Sem GitHub conectado: o grafo abaixo funciona normalmente." };
-    } catch { return { pr: null, note: "Sem GitHub conectado: o grafo abaixo funciona normalmente." }; }
+      return { pr: null, note: /no pull requests found/i.test(r.stderr) ? "This branch has no pull request." : "GitHub is not connected: the graph below still works." };
+    } catch { return { pr: null, note: "GitHub is not connected: the graph below still works." }; }
   },
 };
 
@@ -73,13 +73,13 @@ const gitlab = {
         gl(["mr", "list", "-F", "json", "-P", "20"]),
       ]);
     } catch (e) {
-      return { error: MISSING.test(String(e?.message ?? e)) ? "O glab (GitLab CLI) não está instalado." : String(e?.message ?? e) };
+      return { error: MISSING.test(String(e?.message ?? e)) ? "glab (GitLab CLI) is not installed." : String(e?.message ?? e) };
     }
     for (const x of r) {
       if (x.code === 0) continue;
       const why = (x.stderr || x.stdout || "").trim();
-      if (/not a git repository/i.test(why)) return { error: "Esta pasta não é um repositório git." };
-      if (/auth login|not logged in|401/i.test(why)) return { error: "O glab não está logado. Rode: glab auth login" };
+      if (/not a git repository/i.test(why)) return { error: "This folder is not a git repository." };
+      if (/auth login|not logged in|401/i.test(why)) return { error: "glab is not logged in. Run: glab auth login" };
       return { error: first(why) || `glab falhou (${x.code})` };
     }
     try {
@@ -91,12 +91,12 @@ const gitlab = {
         prs: json(r[2]).map((m) => ({ number: m.iid, title: m.title, body: m.description ?? "", url: m.web_url, mergedAt: m.merged_at })),
         open: json(r[3]).map((m) => ({ number: m.iid, title: m.title, body: m.description ?? "", url: m.web_url, updatedAt: m.updated_at, isDraft: Boolean(m.draft) })),
       };
-    } catch { return { error: "Não consegui ler a resposta do glab." }; }
+    } catch { return { error: "Couldn't read glab's answer." }; }
   },
   async currentPr(exec, cwd) {
     try {
       const r = await exec("glab", ["mr", "view", "-F", "json"], { cwd, timeout: 30000 });
-      if (r.code) return { pr: null, note: /no merge request|not found/i.test(r.stderr) ? "Esta branch não tem merge request." : "Sem GitLab conectado: o grafo abaixo funciona normalmente." };
+      if (r.code) return { pr: null, note: /no merge request|not found/i.test(r.stderr) ? "This branch has no merge request." : "GitLab is not connected: the graph below still works." };
       const m = json(r);
       const status = m.head_pipeline?.status ?? m.pipeline?.status;
       return { pr: {
@@ -104,7 +104,7 @@ const gitlab = {
         reviewDecision: null,
         statusCheckRollup: status ? [PIPE[status] === "IN_PROGRESS" || PIPE[status] === "PENDING" ? { status: PIPE[status] } : { conclusion: PIPE[status] ?? "SUCCESS" }] : [],
       } };
-    } catch { return { pr: null, note: "Sem GitLab conectado: o grafo abaixo funciona normalmente." }; }
+    } catch { return { pr: null, note: "GitLab is not connected: the graph below still works." }; }
   },
 };
 
@@ -130,7 +130,7 @@ const bitbucket = {
   async readRepo(exec, cwd, max) {
     try {
       const at = await bbRemote(exec, cwd);
-      if (!at) return { error: "Este repo não tem um remote do Bitbucket Cloud." };
+      if (!at) return { error: "This repo has no Bitbucket Cloud remote." };
       const base = `/repositories/${at.ws}/${at.slug}`;
       const [repo, issues, merged, open] = await Promise.all([
         bb(exec, cwd, base),
@@ -146,20 +146,20 @@ const bitbucket = {
         open: (open.values ?? []).map((p) => ({ number: p.id, title: p.title, body: p.description ?? "", url: link(p), updatedAt: p.updated_on, isDraft: Boolean(p.draft) })),
       };
     } catch (e) {
-      return { error: e?.message === "auth" ? "O Bitbucket pediu login: ponha seu usuário e app password no ~/.netrc (veja docs/PROVEDORES.md)." : `Bitbucket: ${first(e?.message)}` };
+      return { error: e?.message === "auth" ? "Bitbucket asked for a login: put your user and app password in ~/.netrc (see docs/PROVEDORES.md)." : `Bitbucket: ${first(e?.message)}` };
     }
   },
   async currentPr(exec, cwd) {
     try {
       const at = await bbRemote(exec, cwd);
-      if (!at) return { pr: null, note: "Este repo não é do Bitbucket Cloud." };
+      if (!at) return { pr: null, note: "This repo is not on Bitbucket Cloud." };
       const b = (await exec("git", ["branch", "--show-current"], { cwd, timeout: 8000 })).stdout.trim();
       const q = encodeURIComponent(`source.branch.name="${b}"`);
       const list = await bb(exec, cwd, `/repositories/${at.ws}/${at.slug}/pullrequests?q=${q}&state=OPEN&pagelen=1`);
       const p = list.values?.[0];
-      if (!p) return { pr: null, note: "Esta branch não tem pull request." };
+      if (!p) return { pr: null, note: "This branch has no pull request." };
       return { pr: { number: p.id, title: p.title, url: p.links?.html?.href, state: "OPEN", isDraft: Boolean(p.draft), reviewDecision: null, statusCheckRollup: [] } };
-    } catch { return { pr: null, note: "Sem Bitbucket conectado: o grafo abaixo funciona normalmente." }; }
+    } catch { return { pr: null, note: "Bitbucket is not connected: the graph below still works." }; }
   },
 };
 

@@ -1,9 +1,9 @@
 {
   "place": "none",
-  "title": "Esteira",
+  "title": "Backlog",
   "palette": [
     {
-      "title": "Esteira: dados de exemplo (liga/desliga)",
+      "title": "Backlog: sample data (on/off)",
       "command": "esteira.demo",
       "group": "View",
       "words": "queue fila demo example issues"

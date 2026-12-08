@@ -4,7 +4,7 @@
 
 - O [Herdr](https://herdr.dev) instalado.
 - Para o perfil `completo`: Python 3 e a CLI do seu provedor (veja [PROVEDORES](PROVEDORES.md)).
-- Git, para o grafo da aba Branch.
+- Git, para o Changes e o grafo da aba Branch.
 
 ## macOS e Linux
 
@@ -39,7 +39,7 @@ A pasta de destino é `%USERPROFILE%\.config\herdr-app`. Use `-Perfil essencial`
 
 ## Depois de instalar
 
-1. Abra o Herdr e escolha o layout: `essencial` (painéis + Branch), `esteira` (essencial + Esteira) ou `factory` (o completo, com Home, Dashboard, Histórico e contas).
+1. Abra o Herdr e escolha o layout: `blue-sky` (perfil completo: Home, Dashboard, Histórico, Changes, Branch, Backlog e Worklog) ou `main` (perfil essencial).
 2. No primeiro uso aparece o popup de configuração. Para reabrir: `⌘⇧P` → "Configurar Herdr".
 3. Para mudar contas, ícones ou provedor: edite `~/.config/herdr-app/template.config.json` e rode o instalador de novo.
 
@@ -55,9 +55,9 @@ Apague as pastas em `~/.config/herdr-app/mods/` que vieram daqui, ou restaure um
 
 | Sintoma | O que fazer |
 | --- | --- |
-| O layout não aparece | Reinicie o Herdr, ou `herdr-app do layout.switch --name essencial` |
+| O layout não aparece | Reinicie o Herdr, ou `herdr-app do layout.switch --name main` |
 | O popup de configuração aparece toda vez | Clique em **Salvar** (ou "Agora não"); isso grava `setup.done` |
-| "O gh não está logado" na Esteira ou na Branch | `gh auth login` (GitLab: `glab auth login`) |
+| "O gh não está logado" no Backlog ou na Branch | `gh auth login` (GitLab: `glab auth login`) |
 | Não quero GitHub nenhum | `"provider": "none"` em `template.config.json` e rode o instalador de novo |
 | Mudei a configuração e nada mudou | Rode o instalador de novo: é ele que escreve a configuração em cada mod |
 | A foto ou o ícone do workspace não aparece | O nome em `spaceIcons` é o do workspace em minúsculas, e o arquivo fica em `space-icons/` |

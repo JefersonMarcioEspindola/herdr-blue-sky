@@ -3,8 +3,8 @@
 O Herdr não fala com o GitHub por conta própria. Três partes leem o seu provedor:
 
 - **`branch`**: o cartão do pull request da branch em foco (estado, review, checks do CI).
-- **`esteira`**: as issues e PRs do repositório (agora, fila, entregue).
-- **`herdr-dashboard` e `factory-dashboard`**: contribuições, pull requests e lista de repositórios da sua conta (veja [o que muda em cada provedor](#o-dashboard-em-cada-provedor)).
+- **`esteira`** (aba Backlog): as issues e PRs do repositório (agora, fila, entregue).
+- **`factory-dashboard`**: contribuições, pull requests e lista de repositórios da sua conta (veja [o que muda em cada provedor](#o-dashboard-em-cada-provedor)).
 
 Os dois chamam uma camada única, [`mods/esteira/provider.js`](../mods/esteira/provider.js), que devolve sempre o mesmo formato. O resto do código não sabe qual provedor está por trás.
 
@@ -62,7 +62,7 @@ O Dashboard escolhe o script pelo `provider` do `template.config.json`: `github.
 
 Com `"provider": "none"` a seção do provedor não aparece, só o uso das contas do Claude.
 
-`python3 scripts/test-dashboard-providers.py` confere, com respostas simuladas, que `gitlab.py` e `bitbucket.py` devolvem o formato que a tela lê. Isso não prova que a API real responde igual: se você testar com uma conta de verdade e algo vier diferente, o ajuste é só no script do provedor. A cópia oficial fica em `mods/herdr-dashboard`; rode `scripts/sync-shared.sh` para copiar para o `factory-dashboard`.
+`python3 scripts/test-dashboard-providers.py` confere, com respostas simuladas, que `gitlab.py` e `bitbucket.py` devolvem o formato que a tela lê. Isso não prova que a API real responde igual: se você testar com uma conta de verdade e algo vier diferente, o ajuste é só no script do provedor. Os scripts ficam em `mods/factory-dashboard`.
 
 ## Adicionar outro provedor (Gitea, Azure DevOps, Forgejo…)
 

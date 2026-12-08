@@ -70,7 +70,8 @@ export default class FactoryHome extends View {
     this.input = TextareaState.new({ placeholder: "Descreva uma tarefa ou faça uma pergunta", rows: 2 });
     this.input.set_auto_grow(2, 6);
     this.input.set_soft_wrap(true);
-    this.input.on("submit", (_e, cx) => this.submit(cx));
+    // Enter or the button sends. Shift+Enter only breaks the line (the textarea has already added it).
+    this.input.on("submit", (e, cx) => { if (!e?.shift) this.submit(cx); });
     if (checking()) return;
     this.input.focus();
     cx.spawn(async () => {

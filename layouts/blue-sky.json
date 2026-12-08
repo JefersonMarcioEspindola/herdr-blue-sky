@@ -179,7 +179,7 @@
                       "id": "changes",
                       "type": "block",
                       "content": {
-                        "mod": "changes"
+                        "mod": "changes-plus"
                       }
                     },
                     {
@@ -195,38 +195,65 @@
                       "content": {
                         "mod": "esteira"
                       }
+                    },
+                    {
+                      "id": "worklog",
+                      "type": "block",
+                      "content": {
+                        "mod": "worklog"
+                      }
                     }
                   ],
-                  "active": "esteira"
+                  "active": "worklog"
                 }
               ],
               "size": {
                 "px": 325
               },
               "min": 280,
-              "max": 900,
-              "hidden": true
+              "max": 900
             }
           ],
           "padding": 8,
           "gap": 8
         },
         {
-          "id": "status",
-          "type": "block",
-          "content": {
-            "mod": "hide-names"
-          },
+          "id": "status-row",
+          "type": "row",
+          "children": [
+            {
+              "id": "status",
+              "type": "block",
+              "content": {
+                "mod": "hide-names"
+              }
+            },
+            {
+              "id": "worklog-status",
+              "type": "block",
+              "content": {
+                "mod": "worklog",
+                "props": {
+                  "part": "status"
+                }
+              },
+              "size": {
+                "px": 104
+              }
+            }
+          ],
           "size": {
             "px": 28
-          }
+          },
+          "gap": 0,
+          "resizable": false
         }
       ],
       "resizable": false
     }
   ],
   "background": "canvas",
-  "theme": "factory",
+  "theme": "blue-sky",
   "terminal_padding": [
     14,
     12
@@ -258,6 +285,6 @@
     12,
     16
   ],
-  "preview": "layouts/factory.svg",
+  "preview": "layouts/blue-sky.svg",
   "toast": "toast-names"
 }

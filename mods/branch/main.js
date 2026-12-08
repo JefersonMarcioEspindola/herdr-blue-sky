@@ -34,6 +34,11 @@ async function saveGraph(key, svg) {
 const find = (n, id) => (n?.id === id ? n : (n?.children ?? []).map((c) => find(c, id)).find(Boolean));
 const shown = () => find(layout(), "panel")?.hidden !== true && find(layout(), "panel-body")?.active === "branch";
 
+// Uma cor do tema translúcida, para preenchimentos suaves (como na Esteira e no Worklog).
+const soft = (color, alpha = "22") => (/^#[0-9a-f]{6}/i.test(color) ? `${color.slice(0, 7)}${alpha}` : color);
+const chip = (t, text, color) => div().h(18).px(7).flex().flex_none().items_center().rounded(5)
+  .bg(color ? soft(color, "1f") : t.raised).text_size(10.5).text_color(color ?? t.muted).child(text);
+
 function ago(seconds) {
   const m = Math.floor((Date.now() / 1000 - seconds) / 60);
   if (m < 60) return `${Math.max(1, m)}min`;
@@ -77,7 +82,7 @@ export default class FactoryGit extends View {
           const branch = (await exec("git", ["branch", "--show-current"], opt)).stdout.trim();
           let pr = null, note = null;
           const provider = pick(config.provider);
-          if (shared("setup.github") === false || !provider) note = "Sem provedor de repositório ligado. O grafo funciona normalmente.";
+          if (shared("setup.github") === false || !provider) note = "No repository provider connected. The graph still works.";
           else ({ pr, note } = await provider.currentPr((c, a, o) => exec(c, a, { ...o, on }), cwd));
           const t = theme();
           const g = lanesOf(parseLog(log.stdout));
@@ -93,19 +98,30 @@ export default class FactoryGit extends View {
   }
 
   prCard(t, d, hidden) {
-    const box = v_flex().flex_none().mx(10).p(10).gap(4).rounded(8).border_1().border_color(t.border).bg(t.surface);
-    if (!d.pr) return box.child(div().text_size(12).text_color(t.muted).child(d.note ?? "Sem pull request."));
+    const box = v_flex().flex_none().mx(12).mt(10).p(12).gap(8).rounded(12).border_1();
+    if (!d.pr) return box.border_color(t.border).bg(t.surface).child(div().text_size(12).text_color(t.muted).child(d.note ?? "No pull request."));
     const p = d.pr;
     const checks = p.statusCheckRollup ?? [];
     const failed = checks.filter((c) => ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED"].includes(c.conclusion || c.state)).length;
     const pending = checks.filter((c) => (c.status && c.status !== "COMPLETED") || c.state === "PENDING").length;
-    const state = p.state === "MERGED" ? "mergeado" : p.state === "CLOSED" ? "fechado" : p.isDraft ? "rascunho" : "aberto";
-    const review = p.reviewDecision === "APPROVED" ? "aprovado" : p.reviewDecision === "CHANGES_REQUESTED" ? "pediram mudança" : p.reviewDecision === "REVIEW_REQUIRED" ? "falta review" : null;
-    const ci = !checks.length ? null : failed ? `${failed} checks falhando` : pending ? `${pending} checks rodando` : "checks ok";
-    return box.id("branch-pr").cursor_pointer().hover((s) => s.bg(t.hover)).tooltip("Abrir no GitHub")
+    const state = p.state === "MERGED" ? "merged" : p.state === "CLOSED" ? "closed" : p.isDraft ? "draft" : "open";
+    const review = p.reviewDecision === "APPROVED" ? "approved" : p.reviewDecision === "CHANGES_REQUESTED" ? "changes requested" : p.reviewDecision === "REVIEW_REQUIRED" ? "review required" : null;
+    const ci = !checks.length ? null : failed ? `${failed} ${failed === 1 ? "check" : "checks"} failing` : pending ? `${pending} ${pending === 1 ? "check" : "checks"} running` : "checks ok";
+    const stateColor = p.state === "MERGED" ? t.accent : p.state === "CLOSED" ? t.blocked : p.isDraft ? null : t.done;
+    const reviewColor = p.reviewDecision === "APPROVED" ? t.done : p.reviewDecision === "CHANGES_REQUESTED" ? t.blocked : t.working;
+    const ciColor = failed ? t.blocked : pending ? t.working : t.done;
+    return box.id("branch-pr").border_color(soft(t.accent, "40")).bg(soft(t.accent, "0f")).cursor_pointer()
+      .hover((s) => s.bg(soft(t.accent, "1c"))).tooltip("Open on GitHub")
       .on_click(() => openUrl(p.url))
-      .child(div().text_size(12.5).font_semibold().text_color(t.foreground).child(hidden ? `Pull request #${p.number}` : `#${p.number} ${p.title}`))
-      .child(div().text_size(11).text_color(failed ? t.blocked : t.muted).child([state, review, ci].filter(Boolean).join(" · ")));
+      .child(h_flex().gap(6).items_center()
+        .child(chip(t, `#${p.number}`, t.accent))
+        .child(chip(t, state, stateColor))
+        .child(div().flex_1())
+        .child(div().flex_none().text_size(13).text_color(t.muted).child("↗")))
+      .child(div().text_size(12.8).font_semibold().line_height(1.4).text_color(t.foreground).child(hidden ? `Pull request #${p.number}` : p.title))
+      .when(Boolean(review || ci), (el) => el.child(h_flex().gap(6).flex_wrap()
+        .when(Boolean(review), (x) => x.child(chip(t, review, reviewColor)))
+        .when(Boolean(ci), (x) => x.child(chip(t, ci, ciColor)))));
   }
 
   // Clicar num commit guarda qual é e abre a aba Changes, que mostra o diff dele.
@@ -120,10 +136,10 @@ export default class FactoryGit extends View {
     const c = r.commit;
     const refs = hidden ? [] : c.refs.slice(0, 1);
     const more = hidden ? 0 : c.refs.length - 1;
-    return h_flex().id(`g-${c.hash}`).h(ROW).flex_none().pr(10).gap(6).items_center().cursor_pointer()
+    return h_flex().id(`g-${c.hash}`).h(ROW).flex_none().pr(8).gap(6).items_center().cursor_pointer()
       .on_click(() => this.showCommit(c))
-      .hover((s) => s.bg(t.hover)).tooltip(hidden ? `${c.short} · clique para ver o diff` : `${c.short} · ${c.subject}${c.refs.length ? ` (${c.refs.join(", ")})` : ""} · clique para ver o diff`)
-      .children(refs.map((ref, k) => div().id(`r-${c.hash}-${k}`).flex_none().max_w(110).truncate().px(5).py(1).rounded(4).bg(t.selected).text_size(10).text_color(t.foreground).child(ref)))
+      .hover((s) => s.bg(t.hover)).tooltip(hidden ? `${c.short} · click to see the diff` : `${c.short} · ${c.subject}${c.refs.length ? ` (${c.refs.join(", ")})` : ""} · click to see the diff`)
+      .children(refs.map((ref, k) => div().id(`r-${c.hash}-${k}`).flex_none().max_w(110).truncate().px(5).py(1).rounded(5).bg(t.raised).text_size(10).text_color(t.foreground).child(ref)))
       .when(more > 0, (el) => el.child(div().flex_none().text_size(10).text_color(t.dim).child(`+${more}`)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.muted).child(hidden ? c.short : c.subject))
       .child(div().flex_none().font_family("Geist Mono").text_size(10).text_color(t.dim).child(ago(c.time)));
@@ -134,19 +150,25 @@ export default class FactoryGit extends View {
     const d = this.data;
     const hidden = shared("names.hidden") === true;
     const folder = (this.where().cwd ?? "").split("/").pop() || "~";
-    const title = !d?.repo ? "Branch" : hidden ? "Branch" : d.branch || "sem branch";
-    const root = v_flex().size_full().bg(t.background)
-      .child(h_flex().flex_none().h(38).px(12).gap(8).items_center()
+    const title = !d?.repo ? "Branch" : hidden ? "Branch" : d.branch || "no branch";
+    const root = v_flex().size_full().min_h(0).bg(t.background).rounded(10).border_1().border_color(t.border).overflow_hidden()
+      .child(h_flex().flex_none().h(42).pl(14).pr(10).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(title))
-        .child(div().flex_none().max_w(120).truncate().text_size(10.5).text_color(t.dim).child(hidden ? alias.project(folder) : folder)));
-    if (!d) return root.child(div().px(12).text_size(12).text_color(t.muted).child("Lendo o repositório…"));
-    if (!d.repo) return root.child(div().px(12).text_size(12).text_color(t.muted).child("A pasta do terminal em foco não é um repositório Git."));
+        .child(chip(t, hidden ? alias.project(folder) : folder)));
+    const note = (text) => div().m(12).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(12).text_color(t.dim).child(text);
+    if (!d) return root.child(note("Reading the repository…"));
+    if (!d.repo) return root.child(note("The focused terminal's folder is not a Git repository."));
     return root
       .child(this.prCard(t, d, hidden))
-      .child(div().flex_none().px(12).pt(12).pb(4).text_size(10.5).font_medium().text_color(t.dim).child("GRAFO"))
-      .child(v_flex().id("branch-graph").flex_1().min_h(0).overflow_y_scrollbar().pb(10)
-        .child(h_flex().flex_none().items_start()
-          .child(d.file ? image(d.file).w(d.lanes * 14 + 10).h(d.rows.length * ROW).flex_none() : div().w(10).flex_none())
-          .child(v_flex().flex_1().min_w(0).children(d.rows.map((r) => this.line(t, r, hidden))))));
+      .child(h_flex().flex_none().h(30).mt(6).px(18).gap(8).items_center()
+        .child(div().size(7).flex_none().rounded_full().bg(t.accent))
+        .child(div().text_size(11).font_semibold().text_color(t.foreground).child("GRAPH"))
+        .child(div().h(17).px(6).flex().flex_none().items_center().rounded_full().bg(t.raised).text_size(10.5).text_color(t.muted).child(String(d.rows.length))))
+      // A caixa do grafo usa o fundo do painel, porque o desenho (SVG) é pintado sobre ele.
+      .child(v_flex().flex_1().min_h(0).mx(12).mb(12).py(4).rounded(12).border_1().border_color(t.border).overflow_hidden()
+        .child(v_flex().id("branch-graph").flex_1().min_h(0).overflow_y_scrollbar()
+          .child(h_flex().flex_none().items_start()
+            .child(d.file ? image(d.file).w(d.lanes * 14 + 10).h(d.rows.length * ROW).flex_none() : div().w(10).flex_none())
+            .child(v_flex().flex_1().min_w(0).children(d.rows.map((r) => this.line(t, r, hidden)))))));
   }
 }

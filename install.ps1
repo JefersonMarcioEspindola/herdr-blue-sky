@@ -12,7 +12,7 @@ $ErrorActionPreference = "Stop"
 $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Destino) { $Destino = if ($env:HERDR_APP_HOME) { $env:HERDR_APP_HOME } else { Join-Path $HOME ".config\herdr-app" } }
 # Mods que precisam de CLI do provedor (gh/glab) ou de Python: ficam de fora do perfil essencial.
-$soCompleto = @("esteira", "agent-control", "factory-dashboard", "factory-history", "factory-home", "factory-sidebar", "hide-names", "herdr-dashboard")
+$soCompleto = @("esteira", "agent-control", "factory-dashboard", "factory-history", "factory-home", "factory-sidebar", "hide-names", "worklog")
 
 if ($Overlay) {
   $Overlay = (Resolve-Path $Overlay).Path
@@ -20,8 +20,8 @@ if ($Overlay) {
 }
 if (-not $Perfil -and $Mods.Count -eq 0) {
   Write-Host "Qual perfil?"
-  Write-Host "  1) essencial - painéis, Branch com grafo e popup de configuração. Sem Python nem CLI de provedor."
-  Write-Host "  2) completo  - tudo: Esteira, Dashboard, contas do Claude. Precisa de Python 3 e gh/glab."
+  Write-Host "  1) essencial - painéis, Changes e popup de configuração. Sem Python nem CLI de provedor."
+  Write-Host "  2) completo  - tudo: Backlog, Worklog, Dashboard, contas do Claude. Precisa de Python 3 e gh/glab."
   $r = Read-Host "Escolha [1]"
   $Perfil = if ($r -eq "2") { "completo" } else { "essencial" }
 }
@@ -73,4 +73,4 @@ if (Test-Path $bak) { Write-Host "O que havia antes ficou em $bak" }
 if ($Perfil -eq "completo") {
   foreach ($c in "git", "python") { if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Write-Warning "Não achei '$c' no PATH." } }
 }
-Write-Host "Abra o Herdr e escolha o layout: essencial, esteira ou factory. Para mudar a configuração: edite $cfgDest e rode este instalador de novo."
+Write-Host "Abra o Herdr e escolha o layout: blue-sky (perfil completo) ou main (essencial). Para mudar a configuração: edite $cfgDest e rode este instalador de novo."

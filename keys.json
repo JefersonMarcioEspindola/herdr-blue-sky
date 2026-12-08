@@ -1,5 +1,7 @@
 {
-  "global": {
-    "cmd-shift-u": { "command": "tab.new", "args": { "mod": "herdr-dashboard", "name": "Dashboard" } }
+  "global": {},
+  "layout:blue-sky": {
+    "cmd-shift-o": { "command": "layout.select", "args": { "stack": "main-stack", "child": "home" } },
+    "cmd-shift-j": { "command": "layout.select", "args": { "stack": "main-stack", "child": "main" } }
   }
 }

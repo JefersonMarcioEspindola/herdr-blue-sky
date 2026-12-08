@@ -91,13 +91,13 @@ export default class Pane extends View {
     const col = (v, hi, mid) => (v >= hi ? t.blocked : v >= mid ? t.working : t.muted);
     const sep = () => div().w(1).h(12).flex_none().bg(t.border);
     return h_flex().id(`agent-chip-${p.pane}`).h(22).px(8).gap(7).items_center().flex_none().rounded(6).cursor_pointer()
-      .border(1).border_color(t.border).hover((s) => s.bg(t.hover)).tooltip("Modelo, effort e uso do agente")
+      .border(1).border_color(t.border).hover((s) => s.bg(t.hover)).tooltip(c.auto ? "Model, effort (picked by effortless) and usage" : "Model, effort and usage")
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
         openOverlay({ mod: "agent-control", kind: "popup", width: 340, height: 460, at: { x: Math.max(8, e.position.x - 300), y: e.position.y + 18 } });
       })
       .child(div().text_size(11.5).text_color(t.foreground).child(name))
-      .when(Boolean(c.effort), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(c.effort)))
+      .when(Boolean(c.effort), (el) => el.child(sep()).child(div().text_size(11.5).text_color(c.auto ? t.accent : t.muted).child(c.auto ? `auto · ${c.effort}` : c.effort)))
       .when(c.pct !== undefined, (el) => el.child(sep()).child(div().text_size(11.5).text_color(col(c.pct, 85, 60)).child(`${c.pct}%`)))
       .when(five !== null, (el) => el.child(sep()).child(div().text_size(11.5).text_color(col(five, 90, 70)).child(`5h ${five}%`)));
   }

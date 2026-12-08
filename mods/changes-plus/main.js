@@ -1,9 +1,9 @@
 // Derivado do mod `changes` do Herdr (Apache-2.0, veja NOTICE). Mudanças: três modos de ver o diff
 // (o que ainda não foi commitado, a branch inteira contra a base, o último commit), cabeçalho do arquivo
-// com navegação entre arquivos (‹ ›, ou as setas), o diff de um commit escolhido no grafo da aba Branch
-// e textos em português.
-import { View, div } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
+// com navegação entre arquivos (‹ ›, ou as setas), o diff de um commit escolhido no grafo da aba Branch,
+// arquivos agrupados por pasta, diff com quebra de linha e interface em inglês.
+import { View, div, list } from "gpui-kit";
+import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, shared } from "herdr";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
@@ -58,9 +58,9 @@ function location() {
 }
 // O modo escolhido fica em localStorage, para todas as cópias do painel verem o mesmo.
 const SCOPES = [
-  ["work", "Agora", "O que ainda não foi commitado"],
-  ["branch", "Branch", "Tudo o que esta branch mudou desde a base (main, master ou develop), já commitado"],
-  ["last", "Último commit", "O que o último commit mudou"],
+  ["work", "Now", "What is not committed yet"],
+  ["branch", "Branch", "Everything this branch changed since its base (main, master or develop), committed"],
+  ["last", "Last commit", "What the last commit changed"],
 ];
 const scope = () => {
   const s = localStorage.getItem("changes.scope");
@@ -76,26 +76,33 @@ function applyPick() {
   localStorage.setItem("changes.commitHash", pick.hash);
   localStorage.setItem("changes.scope", "commit");
 }
-const scopeChips = () => scope() === "commit" ? [...SCOPES, ["commit", `Commit ${pickedHash().slice(0, 7)}`, "O commit escolhido no grafo da aba Branch"]] : SCOPES;
+const scopeChips = () => scope() === "commit" ? [...SCOPES, ["commit", `Commit ${pickedHash().slice(0, 7)}`, "The commit picked in the Branch graph"]] : SCOPES;
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"; // o "antes" de um primeiro commit
 const key = () => JSON.stringify([location(), scope(), scope() === "commit" ? pickedHash() : null]);
 // Reads write nothing under .git (no index refresh or lock, no fsmonitor cookie):
 // the folder watch would see it, and every refresh would start the next one.
 const READ = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "diff.autoRefreshIndex=false"];
 const countLines = (text) => text ? text.split("\n").length - Number(text.endsWith("\n")) : 0;
-const wideGlyph = /[\p{Ideographic}\p{Emoji_Presentation}\p{Extended_Pictographic}\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\ufe10-\ufe19\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6]/gu;
-
-// Keep room for spacing marks and give wide glyphs at least two columns.
-function displayColumns(text) {
-  let columns = text.length;
-  for (const glyph of text.match(wideGlyph) ?? []) {
-    if (glyph.length === 1) columns++;
-  }
-  return columns;
-}
-
-// The diff was laid out for 11px text: 20px rows, 7px characters.
-const rowHeight = size => Math.ceil(size * 1.8), charWidth = size => size * 0.64;
+// A long folder keeps its end, which is what tells one from another.
+const shortDir = (dir, max = 46) => {
+  if (dir.length <= max) return dir;
+  const parts = dir.split("/");
+  while (parts.length > 1 && parts.join("/").length > max - 2) parts.shift();
+  return `…/${parts.join("/")}`;
+};
+const split = (path) => { const at = path.lastIndexOf("/"); return [at < 0 ? "" : path.slice(0, at), path.slice(at + 1)]; };
+// Files of one folder stay together, so the list and the ‹ › order are the same.
+const byFolder = (files) => files.sort((a, b) => {
+  const [ad, an] = split(a.path), [bd, bn] = split(b.path);
+  return ad < bd ? -1 : ad > bd ? 1 : an < bn ? -1 : an > bn ? 1 : 0;
+});
+// A translucent theme color, for soft fills.
+const soft = (color, alpha) => (/^#[0-9a-f]{6}/i.test(color) ? `${color.slice(0, 7)}${alpha}` : color);
+// "Seen" marks: file -> the content it had when marked. Another content, and the mark is gone.
+const seenMarks = () => { try { return JSON.parse(localStorage.getItem("changes.seenFiles")) ?? {}; } catch { return {}; } };
+const saveMarks = (marks) => localStorage.setItem("changes.seenFiles", JSON.stringify(Object.fromEntries(Object.entries(marks).slice(-2000))));
+const markKey = (root, path) => `${root}\n${path}`;
+const statusColor = (t, s) => s === "A" ? t.done : s === "D" || s === "U" ? t.blocked : t.working;
 
 // Text draws a tab as nothing: pad each to the next 4-column stop.
 const untab = (text) => text.replace(/[^\t]*\t/g, (s) => s.slice(0, -1).padEnd((s.length - 1) - (s.length - 1) % 4 + 4));
@@ -116,8 +123,8 @@ function diffRows(lines) {
 
 export default class Changes extends View {
   init(_props, cx) {
-    this.files = []; this.rows = []; this.longest = 0; this.gutterChars = 4; this.message = ""; this.handle = cx.focus_handle();
-    this.input = InputState.new({ placeholder: "Mensagem do commit" });
+    this.files = []; this.rows = []; this.gutterChars = 3; this.message = ""; this.handle = cx.focus_handle();
+    this.input = InputState.new({ placeholder: "Commit message" });
     this.input.on("change", (_e, cx) => {
       const hadMessage = Boolean(this.message.trim());
       this.message = this.input.value();
@@ -126,6 +133,12 @@ export default class Changes extends View {
     this.input.on("submit", (_e, cx) => this.commit(cx));
     this.input.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });
     this.input.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
+    this.query = "";
+    this.filter = InputState.new({ placeholder: "Filter files" });
+    this.filter.on("change", (_e, cx) => { this.query = this.filter.value().trim().toLowerCase(); cx.notify(); });
+    this.filter.on("focus", (_e, cx) => { this.typing = true; cx.notify(); });
+    this.filter.on("blur", (_e, cx) => { this.typing = false; cx.notify(); });
+    this.filter.on("submit", (_e, cx) => { const first = this.visible()[0]; if (first && first.path !== this.open) this.pick(first.path, cx); });
     this.refresh(cx);
     cx.timer.every(500, cx => this.refreshIfDue(cx));
   }
@@ -174,7 +187,7 @@ export default class Changes extends View {
     const visiting = next !== this.context?.key;
     if (visiting) {
       this.context?.watch?.pending?.cancel();
-      this.context = { key: next, on, dirtyAt: 0 }; this.root = null; this.files = []; this.open = null;
+      this.context = { key: next, on, dirtyAt: 0 }; this.query = ""; this.filter.set_value(""); this.root = null; this.files = []; this.open = null;
       this.setLines([]); this.message = ""; this.input.set_value(""); this.error = null; this.note = null; this.closed = false; this.limited = false; this.range = null; this.rangeNote = null;
       this.loading = false;
     }
@@ -202,7 +215,7 @@ export default class Changes extends View {
       try {
         const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
         if (!this.current(context)) return;
-        if (top.code !== 0) { this.root = null; this.files = []; this.setLines([]); this.open = null; this.error = "Esta pasta não é um repositório git"; return; }
+        if (top.code !== 0) { this.root = null; this.files = []; this.setLines([]); this.open = null; this.error = "This folder is not a git repository"; return; }
         const root = top.stdout.trim(), git = (args) => exec("git", [...READ, ...args], { cwd: root, on });
         this.watch(root, context, cx);
         if (scope() !== "work") {
@@ -243,14 +256,22 @@ export default class Changes extends View {
           const stat = stats[path] ?? { add: 0, del: 0 };
           files.push({ path, status: s, fresh, ...stat });
         }
+        const marks = seenMarks(), marked = files.filter((f) => marks[markKey(root, f.path)]);
+        for (const f of marked) if (f.status === "D") f.blob = "0".repeat(40);
+        const present = marked.filter((f) => f.status !== "D");
+        if (present.length) {
+          const hashed = await git(["hash-object", "--", ...present.map((f) => f.path)]);
+          if (hashed.code === 0) hashed.stdout.trim().split("\n").forEach((blob, i) => { if (present[i]) present[i].blob = blob; });
+        }
         if (!this.current(context)) return;
+        byFolder(files);
         this.root = root; this.on = on; this.hasHead = hasHead; this.files = files; this.limited = entries.length > 1000; this.error = null;
         if (this.open && !files.some((f) => f.path === this.open)) { this.open = null; this.setLines([]); }
         // The first file's diff shows until you pick another.
         if (!this.open && !this.closed && files.length) this.open = files[0].path;
         if (this.open) {
           try { await this.load(this.open, context); }
-          catch { if (this.current(context)) this.setLines(["Não consegui mostrar este diff (grande demais ou ilegível)"]); }
+          catch { if (this.current(context)) this.setLines(["Couldn't show this diff (too large or unreadable)"]); }
         }
       } catch (e) { if (this.current(context)) this.error = String(e); }
       finally {
@@ -266,8 +287,8 @@ export default class Changes extends View {
     let lines;
     if (file.fresh || (!this.hasHead && file.status === "A")) {
       const text = await readTextFile(`${root}/${path}`, { on }).catch(() => null);
-      if (text === null) lines = ["Não consegui mostrar este arquivo (binário, grande demais ou ilegível)"];
-      else if (text.includes("\0")) lines = ["Arquivo binário · sem diff de texto"];
+      if (text === null) lines = ["Couldn't show this file (binary, too large or unreadable)"];
+      else if (text.includes("\0")) lines = ["Binary file · no text diff"];
       else {
         file.add = countLines(text);
         lines = [`@@ -0,0 +1,${file.add} @@`, ...text.slice(0, 400000).replace(/\n$/, "").split("\n").slice(0, 1500).map(l => `+${l}`)];
@@ -277,7 +298,7 @@ export default class Changes extends View {
       const r = await exec("git", [...READ, "diff", ...spec, "--no-ext-diff", "--no-textconv", "--no-color", "--", path], { cwd: root, on });
       if (r.code !== 0) throw new Error(r.stderr);
       const all = r.stdout.replace(/\n$/, "").split("\n"), first = all.findIndex((l) => l.startsWith("@@"));
-      lines = first < 0 ? [file.binary ? "Arquivo binário alterado" : "Sem diff de texto"] : all.slice(first);
+      lines = first < 0 ? [file.binary ? "Binary file changed" : "No text diff"] : all.slice(first);
     }
     if (this.current(context) && this.open === path) this.setLines(lines.slice(0, 1500).map(line => line.length > 4000 ? line.slice(0, 4000) + "… (linha cortada)" : line));
   }
@@ -288,10 +309,10 @@ export default class Changes extends View {
     const out = async (args) => { const r = await git(args); return r.code === 0 ? r.stdout.trim() : null; };
     const head = await out(["rev-parse", "--verify", "-q", "HEAD"]);
     let from = null, to = head, label = "", short = "", note = null;
-    if (!head) note = "Este repositório ainda não tem commits.";
+    if (!head) note = "This repository has no commits yet.";
     else if (scope() === "commit") {
       to = await out(["rev-parse", "--verify", "-q", `${pickedHash()}^{commit}`]);
-      if (!to) note = "Este commit não está neste repositório. Clique em outro no grafo da aba Branch.";
+      if (!to) note = "This commit is not in this repository. Pick another in the Branch graph.";
       else {
         from = (await out(["rev-parse", "--verify", "-q", `${to}^`])) ?? EMPTY_TREE;
         label = (await out(["log", "-1", "--format=%h %s", to])) ?? "";
@@ -310,19 +331,19 @@ export default class Changes extends View {
         if (!(await out(["rev-parse", "--verify", "-q", `${name}^{commit}`]))) continue;
         const base = await out(["merge-base", "HEAD", name]);
         if (!base) continue;
-        if (base === head) note = `Esta branch não tem commits além de ${name}. Veja "Último commit" ou "Agora".`;
+        if (base === head) note = `This branch has no commits beyond ${name}. See "Last commit" or "Now".`;
         else {
           from = base;
-          label = `${(await out(["rev-list", "--count", `${base}..HEAD`])) ?? "?"} commits desde ${name}`;
+          label = `${(await out(["rev-list", "--count", `${base}..HEAD`])) ?? "?"} commits since ${name}`;
         }
         break;
       }
-      if (!from && !note) note = "Não achei a branch base (main, master ou develop).";
+      if (!from && !note) note = "Couldn't find a base branch (main, master or develop).";
     }
     const files = [];
     if (from) {
       const [names, nums] = await Promise.all([
-        git(["diff", "--name-status", "-z", "--no-renames", from, to]),
+        git(["diff", "--raw", "--no-abbrev", "-z", "--no-renames", from, to]),
         git(["diff", "--numstat", "-z", "--no-renames", from, to]),
       ]);
       for (const r of [names, nums]) if (r.code !== 0) throw new Error(r.stderr);
@@ -333,19 +354,19 @@ export default class Changes extends View {
       }
       const tokens = names.stdout.split("\0").filter(Boolean);
       for (let i = 0; i + 1 < tokens.length; i += 2) {
-        const letter = tokens[i][0], path = tokens[i + 1];
-        files.push({ path, status: letter === "A" || letter === "D" || letter === "U" ? letter : "M", fresh: false, add: 0, del: 0, ...(stats[path] ?? {}) });
+        const [, , , blob, change] = tokens[i].split(" "), letter = change[0], path = tokens[i + 1];
+        files.push({ path, blob, status: letter === "A" || letter === "D" || letter === "U" ? letter : "M", fresh: false, add: 0, del: 0, ...(stats[path] ?? {}) });
       }
     }
     if (!this.current(context)) return;
     this.root = root; this.on = on; this.hasHead = true; this.error = null;
     this.range = from ? { from, to, label, short } : null; this.rangeNote = note;
-    this.files = files.slice(0, 1000); this.limited = files.length > 1000;
+    this.files = byFolder(files.slice(0, 1000)); this.limited = files.length > 1000;
     if (this.open && !this.files.some((f) => f.path === this.open)) { this.open = null; this.setLines([]); }
     if (!this.open && !this.closed && this.files.length) this.open = this.files[0].path;
     if (this.open) {
       try { await this.load(this.open, context); }
-      catch { if (this.current(context)) this.setLines(["Não consegui mostrar este diff (grande demais ou ilegível)"]); }
+      catch { if (this.current(context)) this.setLines(["Couldn't show this diff (too large or unreadable)"]); }
     }
   }
 
@@ -356,18 +377,52 @@ export default class Changes extends View {
     cx.notify();
   }
 
-  // Vai para o arquivo anterior (-1) ou o próximo (+1), dando a volta na lista.
+  visible() {
+    return this.query ? this.files.filter((f) => f.path.toLowerCase().includes(this.query)) : this.files;
+  }
+
+  seen(file, marks = seenMarks()) {
+    return Boolean(file.blob) && marks[markKey(this.root, file.path)] === file.blob;
+  }
+
+  // Marking moves on to the next file still to be seen.
+  toggleSeen(file, cx) {
+    const root = this.root, on = this.on, context = this.context, id = markKey(root, file.path);
+    const marks = seenMarks();
+    if (this.seen(file, marks)) { delete marks[id]; saveMarks(marks); cx.notify(); return; }
+    cx.spawn(async (cx) => {
+      if (!file.blob || scope() === "work") {
+        if (file.status === "D") file.blob = "0".repeat(40);
+        else {
+          const r = await exec("git", [...READ, "hash-object", "--", file.path], { cwd: root, on });
+          if (r.code !== 0) { this.note = "Couldn't mark this file as seen"; cx.notify(); return; }
+          file.blob = r.stdout.trim();
+        }
+      }
+      const now = seenMarks();
+      now[id] = file.blob;
+      saveMarks(now);
+      if (this.current(context) && this.open === file.path) {
+        const list = this.visible(), at = list.indexOf(file);
+        const next = [...list.slice(at + 1), ...list.slice(0, at)].find((f) => !this.seen(f, now));
+        if (next) this.pick(next.path, cx);
+      }
+      cx.notify();
+    });
+  }
+
+  // Vai para o arquivo anterior (-1) ou o próximo (+1), dando a volta na lista (a filtrada, se houver filtro).
   step(dir, cx) {
-    const n = this.files.length;
-    if (n < 2) return;
-    const at = this.files.findIndex((f) => f.path === this.open);
-    this.pick(this.files[(at + dir + n) % n].path, cx);
+    const list = this.visible(), n = list.length;
+    if (!n) return;
+    const at = list.findIndex((f) => f.path === this.open);
+    const next = list[at < 0 ? 0 : (at + dir + n) % n];
+    if (next.path !== this.open) this.pick(next.path, cx);
   }
 
   setLines(lines) {
     this.rows = diffRows(lines);
-    this.longest = Math.max(0, ...this.rows.map(row => displayColumns(row.text)));
-    this.gutterChars = Math.max(4, String(Math.max(0, ...this.rows.map(row => row.number ?? 0))).length);
+    this.gutterChars = Math.max(3, String(Math.max(0, ...this.rows.map(row => row.number ?? 0))).length);
   }
 
   pick(path, cx) {
@@ -376,7 +431,7 @@ export default class Changes extends View {
     const context = this.context;
     if (this.open) cx.spawn(async (cx) => {
       try { await this.load(path, context); }
-      catch (e) { if (this.current(context) && this.open === path) this.note = `Não consegui mostrar este diff: ${e}`; }
+      catch (e) { if (this.current(context) && this.open === path) this.note = `Couldn't show this diff: ${e}`; }
       cx.notify();
     });
     cx.notify();
@@ -399,69 +454,107 @@ export default class Changes extends View {
     cx.notify();
   }
 
-  gutter(size) { return Math.ceil(this.gutterChars * charWidth(size)) + 2; }
+  gutter(size) { return Math.ceil(this.gutterChars * size * 0.62) + 8; }
 
+  // Long lines wrap: nothing hides to the right in a narrow panel.
   diffRow({ kind, number, text }, t, size) {
-    const height = rowHeight(size);
-    if (kind === "@") return div().w_full().px(12).h(height).flex_none().truncate().bg(t.raised).text_color(t.dim).child(text);
-    return h_flex().w_full().h(height).flex_none().gap(10).when(kind === "+", (e) => e.bg(t.ansi2 + "18")).when(kind === "-", (e) => e.bg(t.ansi1 + "18"))
+    if (kind === "@") {
+      const at = /^@@ -\S+ \+(\d+)\S* @@ ?(.*)$/.exec(text);
+      return div().w_full().px(10).py(3).bg(t.raised).text_size(size - 1).text_color(t.dim).truncate()
+        .child(at ? `Line ${at[1]}${at[2] ? ` · ${at[2]}` : ""}` : text);
+    }
+    const color = kind === "+" ? t.done : kind === "-" ? t.blocked : null;
+    return h_flex().w_full().items_start().gap(6).line_height(1.55).when(Boolean(color), (e) => e.bg(soft(color, "1c")))
       .child(div().w(this.gutter(size)).flex_none().text_right().text_color(t.dim).child(number === undefined ? "" : String(number)))
-      .child(div().flex_1().min_w(0).truncate().child(text));
+      .child(div().w(8).flex_none().text_color(color ?? t.dim).child(kind === "+" ? "+" : kind === "-" ? "−" : " "))
+      .child(div().flex_1().min_w(0).pr(8).whitespace_normal().child(text));
+  }
+
+  fileList(t) {
+    const items = [], marks = seenMarks();
+    let last = null;
+    for (const f of this.visible()) {
+      const [dir, name] = split(f.path);
+      if (dir !== last) {
+        last = dir;
+        items.push(div().id(`dir-${dir}`).h(24).flex_none().flex().items_end().px(8).pb(3).text_size(11).text_color(t.dim).tooltip(dir || "Repository root")
+          .child(div().min_w(0).truncate().child(dir ? shortDir(dir) : "root")));
+      }
+      const on = this.open === f.path, done = this.seen(f, marks);
+      items.push(h_flex().id(`change-${f.path}`).h(26).flex_none().px(8).gap(8).items_center().rounded(6).cursor_pointer()
+        .when(on, (e) => e.bg(soft(t.accent, "2e"))).hover((s) => s.bg(on ? soft(t.accent, "2e") : t.hover)).tooltip(f.path)
+        .on_click((_e, cx) => { if (!on) this.pick(f.path, cx); })
+        .child(div().w(10).flex_none().text_size(11).text_color(done ? t.done : statusColor(t, f.status)).child(done ? "✓" : f.status))
+        .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(done ? t.dim : t.foreground).child(name))
+        .when(f.add > 0, (e) => e.child(div().flex_none().text_size(11).text_color(t.done).child(`+${f.add}`)))
+        .when(f.del > 0, (e) => e.child(div().flex_none().text_size(11).text_color(t.blocked).child(`−${f.del}`))));
+    }
+    return items;
   }
 
   render(cx) {
     applyPick();
     if (key() !== this.context?.key) this.refresh(cx);
     else this.refreshIfDue(cx);
-    const t = theme(), size = settings().font_size, add = this.files.reduce((n, f) => n + f.add, 0), del = this.files.reduce((n, f) => n + f.del, 0);
+    const t = theme(), size = Math.min(12, settings().font_size), add = this.files.reduce((n, f) => n + f.add, 0), del = this.files.reduce((n, f) => n + f.del, 0);
     const enabled = Boolean(this.message.trim() && this.root && !this.busy && !this.loading);
+    const open = this.files.find((f) => f.path === this.open);
+    const wide = Boolean(open) && localStorage.getItem("changes.wide") === "1";
+    const listHeight = this.files.length * 26 + new Set(this.files.map((f) => split(f.path)[0])).size * 24 + 12;
+    const marks = seenMarks(), seen = this.files.filter((f) => this.seen(f, marks)).length;
+    const filtering = !wide && this.files.length > 6;
+    const range = this.range && (shared("names.hidden") === true && this.range.short ? this.range.short : this.range.label);
     return v_flex().id("changes").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
-        if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
+        if (e.key === "escape" && this.query) { this.query = ""; this.filter.set_value(""); cx.stop_propagation(); cx.notify(); }
+        else if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
         else if (!this.typing && (e.key === "down" || e.key === "up") && this.files.length > 1) { this.step(e.key === "down" ? 1 : -1, cx); cx.stop_propagation(); }
       })
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .child(div().font_semibold().child("Changes"))
-        .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} arquivos`))
+        .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} ${this.files.length === 1 ? "file" : "files"}`))
+        .when(seen > 0, (e) => e.child(div().text_size(11).text_color(t.done).child(`✓ ${seen}/${this.files.length}`)))
         .child(div().flex_1()).child(div().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().text_size(11).text_color(t.ansi1).child(`−${del}`)))
       .child(h_flex().flex_none().h(34).px(10).gap(2).items_center().border_b(1).border_color(t.border)
         .children(scopeChips().map(([id, label, tip]) => div().id(`scope-${id}`).h(24).px(9).flex_none().flex().items_center().rounded(6).text_size(11.5).cursor_pointer().tooltip(tip)
           .text_color(scope() === id ? t.foreground : t.muted).when(scope() === id, (e) => e.bg(t.selected))
           .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setScope(id, cx)).child(label)))
-        .child(div().flex_1().min_w(0))
-        .when(Boolean(this.range?.label), (e) => e.child(div().max_w(260).min_w(0).truncate().text_size(11).text_color(t.dim)
-          .child(shared("names.hidden") === true && this.range.short ? this.range.short : this.range.label))))
+        )
+      .when(Boolean(range), (e) => e.child(div().flex_none().px(14).py(5).truncate().text_size(11).text_color(t.dim).border_b(1).border_color(t.border).child(range)))
+      .when(filtering, (e) => e.child(div().flex_none().px(8).py(6)
+        .child(div().id("changes-filter").w_full().h(28).px(9).flex().items_center().rounded(7).border_1().border_color(this.query ? t.accent : t.border).cursor_text()
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.filter).h_full().text_size(12).text_color(t.foreground)))))
       // overflow_y_scrollbar() wraps the list, so its flex sizing never reached the panel's layout.
-      .child(div().flex_1().min_h(44).max_h(this.files.length * 28 + 12).relative().border_b(1).border_color(t.border)
-        .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().p(6).children(this.files.map((f) => {
-        const parts = f.path.split("/"), name = parts.pop();
-        return h_flex().id(`change-${f.path}`).h(28).flex_none().px(8).gap(8).items_center().rounded(7).cursor_pointer().when(this.open === f.path, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover)).on_click((_e, cx) => this.pick(f.path, cx))
-          .child(div().w(14).text_size(11).text_color(f.status === "A" ? t.ansi2 : f.status === "D" ? t.ansi1 : f.status === "U" ? t.ansi1 : t.blocked).child(f.status))
-          .child(h_flex().flex_1().min_w(0).child(div().text_color(t.dim).truncate().child(parts.length ? parts.join("/") + "/" : "")).child(div().max_w(260).min_w(0).truncate().child(name)))
-          .when(f.add > 0, (e) => e.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`))).when(f.del > 0, (e) => e.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)));
-      })).when(!this.files.length, (e) => e.child(div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Carregando…" : this.root ? (scope() === "work" ? "Nenhuma mudança para commitar" : this.rangeNote ?? "Nada para mostrar") : "Sem pasta")))))
-        .child(Scrollbar.vertical("changes-list").absolute().inset_0()))
-      .when(this.limited, el => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child("Mostrando só os primeiros 1.000 arquivos")))
-      .when(Boolean(this.open) && this.files.some((f) => f.path === this.open), (e) => {
-        const f = this.files.find((x) => x.path === this.open), at = this.files.indexOf(f), many = this.files.length > 1;
-        const nav = (id, label, dir) => div().id(id).w(24).h(22).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer().text_color(t.muted)
-          .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_ev, cx) => this.step(dir, cx)).child(label);
-        return e.child(h_flex().flex_none().h(30).px(10).gap(8).items_center().border_b(1).border_color(t.border).bg(t.surface)
-          .child(div().w(14).flex_none().text_size(11).text_color(f.status === "A" ? t.ansi2 : f.status === "D" || f.status === "U" ? t.ansi1 : t.blocked).child(f.status))
-          .child(div().flex_1().min_w(0).truncate().text_size(12).child(f.path))
-          .when(f.add > 0, (x) => x.child(div().text_size(11).text_color(t.ansi2).child(`+${f.add}`)))
-          .when(f.del > 0, (x) => x.child(div().text_size(11).text_color(t.ansi1).child(`−${f.del}`)))
-          .when(many, (x) => x.child(div().text_size(11).text_color(t.dim).child(`${at + 1}/${this.files.length}`)).child(nav("file-prev", "‹", -1)).child(nav("file-next", "›", 1))));
+      .when(!wide, (e) => e.child(div().when(Boolean(open), (x) => x.h(Math.min(listHeight, 260)).flex_none()).when(!open, (x) => x.flex_1().min_h(44)).relative().border_b(1).border_color(t.border)
+        .child(v_flex().id("changes-list").absolute().inset_0().overflow_y_scroll().px(6).pb(6).children(this.fileList(t))
+          .when(this.files.length > 0 && !this.visible().length, (x) => x.child(div().p(8).text_color(t.dim).child("No file matches the filter")))
+          .when(!this.files.length, (x) => x.child(div().p(8).text_color(t.dim).child(this.error || (this.loading ? "Loading…" : this.root ? (scope() === "work" ? "Nothing to commit" : this.rangeNote ?? "Nothing to show") : "No folder")))))
+        .child(Scrollbar.vertical("changes-list").absolute().inset_0())))
+      .when(this.limited, el => el.child(div().px(12).py(4).text_size(11).text_color(t.dim).child("Showing only the first 1,000 files")))
+      .when(Boolean(open), (e) => {
+        const shown = this.visible(), at = shown.indexOf(open), many = shown.length > 1, [dir, name] = split(open.path);
+        const done = this.seen(open, marks), copied = this.copied === open.path;
+        const button = (id, label, tip, onClick) => div().id(id).w(24).h(24).flex_none().flex().items_center().justify_center().rounded(5).cursor_pointer().text_color(t.muted).tooltip(tip)
+          .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click(onClick).child(label);
+        return e.child(h_flex().flex_none().h(44).pl(12).pr(6).gap(6).items_center().border_b(1).border_color(t.border).bg(t.surface)
+          .child(v_flex().id("file-title").flex_1().min_w(0).tooltip(open.path)
+            .child(div().truncate().text_size(12.5).font_semibold().child(name))
+            .child(div().truncate().text_size(10.5).text_color(t.dim).child(dir ? shortDir(dir) : "root")))
+          .when(many, (x) => x.child(div().flex_none().text_size(11).text_color(t.dim).child(`${at < 0 ? "–" : at + 1}/${shown.length}`))
+            .child(button("file-prev", "‹", "Previous file (↑)", (_ev, cx) => this.step(-1, cx)))
+            .child(button("file-next", "›", "Next file (↓)", (_ev, cx) => this.step(1, cx))))
+          .child(button("file-copy", copied ? "✓" : "⧉", copied ? "Copied" : "Copy path", (_ev, cx) => { cx.write_to_clipboard(open.path); this.copied = open.path; cx.notify(); }))
+          .child(button("file-seen", done ? "●" : "○", done ? "Seen · click to unmark" : "Mark as seen and go to the next", (_ev, cx) => this.toggleSeen(open, cx)))
+          .child(button("diff-wide", wide ? "▾" : "▴", wide ? "Show the file list" : "Hide the file list", (_ev, cx) => { localStorage.setItem("changes.wide", wide ? "0" : "1"); cx.notify(); })));
       })
-      .child(div().flex_1().min_h(0).relative().font_family(settings().font_family ?? "JetBrains Mono").text_size(size)
-        .child(div().id("changes-diff-x").size_full().overflow_x_scrollbar()
-          .child(div().w_full().min_w(Math.max(300, this.longest * charWidth(size) + this.gutter(size) + 20)).h_full().child(v_virtual_list("changes-diff", this.rows.length, rowHeight(size), (i) => String(i),
-            (range) => this.rows.slice(range.start, range.end).map((row) => this.diffRow(row, t, size))).size_full())))
-        .child(Scrollbar.vertical("changes-diff").viewport_from_layout().absolute().inset_0())
-        .when(!this.open && this.files.length > 0, (e) => e.child(div().absolute().top(6).px(12).text_size(11).text_color(t.dim).child("Escolha um arquivo para ver o diff"))))
+      .when(Boolean(open), (e) => e.child(div().flex_1().min_h(0).relative().font_family(settings().font_family ?? "JetBrains Mono").text_size(size)
+        // One list per file, so each one opens at its top.
+        .child(list(`changes-diff-${open.path}`, this.rows.length, (i) => String(i), (i) => this.diffRow(this.rows[i], t, size)).size_full())
+        .child(Scrollbar.vertical(`changes-diff-${open.path}`).viewport_from_layout().absolute().inset_0())))
+      .when(!open && this.files.length > 0, (e) => e.child(div().flex_none().px(12).py(8).text_size(11).text_color(t.dim).child("Pick a file to see its diff")))
       .when(Boolean(this.note), (e) => e.child(div().px(10).pb(8).text_size(11).text_color(t.ansi1).child(this.note)))
       .when(scope() === "work", (e) => e.child(h_flex().flex_none().p(10).gap(8).border_t(1).border_color(t.border)
         .child(div().id("commit-message").flex_1().min_w(0).h(32).px(10).flex().items_center().rounded(8).border_1().border_color(this.typing ? t.accent : t.border).cursor_text().on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).h_full().text_size(12).text_color(t.foreground)))
-        .child(div().id("commit").h(32).px(14).flex().items_center().rounded(8).bg(enabled ? t.solid : t.raised).text_color(enabled ? t.solid_foreground : t.dim).text_size(12).when(enabled, (e) => e.cursor_pointer()).on_click((_e, cx) => this.commit(cx)).child(this.busy ? "Commitando…" : "Commit"))));
+        .child(div().id("commit").h(32).px(14).flex().items_center().rounded(8).bg(enabled ? t.solid : t.raised).text_color(enabled ? t.solid_foreground : t.dim).text_size(12).when(enabled, (e) => e.cursor_pointer()).on_click((_e, cx) => this.commit(cx)).child(this.busy ? "Committing…" : "Commit"))));
   }
 }

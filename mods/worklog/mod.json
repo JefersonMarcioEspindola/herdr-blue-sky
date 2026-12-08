@@ -1,0 +1,8 @@
+{
+  "place": "none",
+  "title": "Worklog",
+  "focusable": true,
+  "palette": [
+    { "title": "Worklog: side panel", "command": "worklog.panel", "group": "View", "words": "worklog log agentes umlando" }
+  ]
+}

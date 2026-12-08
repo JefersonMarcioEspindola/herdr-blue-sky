@@ -11,7 +11,7 @@ set -e
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 DEST="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
 # Mods que precisam de CLI do provedor (gh/glab) ou de Python: ficam de fora do perfil essencial.
-SO_COMPLETO="esteira agent-control factory-dashboard factory-history factory-home factory-sidebar hide-names herdr-dashboard"
+SO_COMPLETO="esteira agent-control factory-dashboard factory-history factory-home factory-sidebar hide-names worklog"
 
 PERFIL=""; CONFIG=""; OVERLAY=""; LISTA=""
 while [ $# -gt 0 ]; do
@@ -27,8 +27,8 @@ if [ -n "$OVERLAY" ]; then OVERLAY="$(cd "$OVERLAY" && pwd)"; [ -z "$CONFIG" ] &
 
 if [ -z "$PERFIL" ] && [ -z "$LISTA" ]; then
   echo "Qual perfil?"
-  echo "  1) essencial - painéis, Branch com grafo e popup de configuração. Sem Python nem CLI de provedor."
-  echo "  2) completo  - tudo: Esteira, Dashboard, contas do Claude. Precisa de Python 3 e gh/glab."
+  echo "  1) essencial - painéis, Changes e popup de configuração. Sem Python nem CLI de provedor."
+  echo "  2) completo  - tudo: Backlog, Worklog, Dashboard, contas do Claude. Precisa de Python 3 e gh/glab."
   printf "Escolha [1]: "; read -r r
   [ "$r" = "2" ] && PERFIL=completo || PERFIL=essencial
 fi
@@ -78,4 +78,4 @@ echo "Instalado em $DEST: $(echo $MODS | wc -w | tr -d ' ') mods."
 case "$PERFIL" in completo) for c in git python3; do command -v "$c" >/dev/null || echo "Aviso: não achei '$c'."; done
   P="$(sed -n 's/.*"provider": *"\([a-z]*\)".*/\1/p' "$DEST/template.config.json" | head -1)"
   case "$P" in gitlab) command -v glab >/dev/null || echo "Aviso: não achei 'glab' (GitLab).";; none|bitbucket) ;; *) command -v gh >/dev/null || echo "Aviso: não achei 'gh' (GitHub).";; esac;; esac
-echo "Abra o Herdr e escolha o layout: essencial, esteira ou factory. Para mudar a configuração: edite $DEST/template.config.json e rode este instalador de novo."
+echo "Abra o Herdr e escolha o layout: blue-sky (perfil completo) ou main (essencial). Para mudar a configuração: edite $DEST/template.config.json e rode este instalador de novo."

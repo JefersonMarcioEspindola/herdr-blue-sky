@@ -6,7 +6,7 @@ formato do github.py. Uso: python3 scripts/test-dashboard-providers.py
 """
 import datetime, importlib.util, json, os, sys, tempfile
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods", "herdr-dashboard")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mods", "factory-dashboard")
 TMP = tempfile.mkdtemp()
 today = datetime.date.today()
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
