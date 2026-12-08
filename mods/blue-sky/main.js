@@ -3,7 +3,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { theme, layout, exec, home, appHome, shared, setShared, readTextFile, pickFolder, notify, checking } from "herdr";
+import { theme, layout, exec, home, appHome, shared, setShared, readTextFile, pickFolder, notify, checking, run } from "herdr";
 import * as fs from "fs/promises";
 import * as models from "./models.js";
 import VERSION from "./version.js";
@@ -241,7 +241,8 @@ export default class BlueSky extends View {
     if (this.error) body.child(div().flex_none().text_size(12).text_color(t.blocked).child(this.error));
     if (!this.cfg) return this.page(t, body.child(div().text_size(12).text_color(t.muted).child("Lendo…")));
     const c = this.cfg;
-    body.child(this.heading(t, "Verificação")).child(this.checksCard(t))
+    body.child(this.card(t).child(this.row(t, "Assistente inicial", "refazer o passo a passo", this.pill(t, "wizard", "Abrir", false, () => run("setup.open")))))
+      .child(this.heading(t, "Verificação")).child(this.checksCard(t))
       .child(this.heading(t, "Geral"))
       .child(this.card(t)
         .child(this.row(t, "Provedor", "de onde vêm pull requests e issues", h_flex().flex_none().gap(4)

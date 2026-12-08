@@ -28,7 +28,7 @@ Sem o arquivo, tudo usa o padrão: uma conta do Claude Code, GitHub, sem ícones
 
 **`provider`**: de onde vêm issues e pull requests. `github` (CLI `gh`), `gitlab` (`glab`), `bitbucket` (API com `curl`) ou `none` (desliga o cartão do PR e a Esteira; o grafo da Branch continua). Detalhes e como adicionar outro: [PROVEDORES](PROVEDORES.md).
 
-**`projectsRoot`**: a pasta onde ficam seus projetos. Usada pela lista de pastas ao abrir uma sessão e pelo "+ novo agente". O popup de primeira vez também grava isso; o que você escolher nele vale mais do que este campo.
+**`projectsRoot`**: a pasta onde ficam seus projetos. Usada pela lista de pastas ao abrir uma sessão e pelo "+ novo agente". O assistente inicial também grava isso; o que você escolher nele vale mais do que este campo.
 
 **`accounts`**: as contas do Claude Code. Cada uma é uma pasta de configuração na sua home (`CLAUDE_CONFIG_DIR`).
 

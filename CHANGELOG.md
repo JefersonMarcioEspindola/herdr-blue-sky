@@ -2,6 +2,15 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [1.1.0] - 2026-12-08
+
+### Novo
+- Assistente de boas-vindas em passos: verificação da máquina, projetos, contas do Claude e o que ligar, com foto de cada ferramenta.
+- Botão **Assistente inicial** na tela de Configurações, para refazer.
+
+### Corrigido
+- Pedir o assistente de novo não empilha mais janelas.
+
 ## [1.0.0] - 2026-12-08
 
 Primeira versão numerada. O repositório passa a se chamar **herdr-blue-sky** (antes `herdr-template`).

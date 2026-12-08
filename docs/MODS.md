@@ -44,7 +44,7 @@ Cada pasta em `mods/` é um mod do Herdr. A coluna **Precisa de** diz o que o mo
 
 | Mod | O que faz | Precisa de | Perfil |
 | --- | --- | --- | --- |
-| `setup` | Popup de primeira vez: pasta dos projetos e se você usa um provedor. Reabre por "Configurar Herdr" na paleta | | essencial |
+| `setup` | Assistente de boas-vindas: confere a máquina, projetos, contas e o que ligar (no essencial, só os dois primeiros). Reabre por "Configurar Herdr" na paleta | | essencial |
 | `better-alerts` | Notificação do sistema quando um agente precisa de você ou termina | | essencial |
 | `toast`, `toast-names` | Aparência das notificações; `toast-names` mostra foto do projeto e ícone da IA | | essencial |
 | `hide-names` | Esconde nomes reais (spaces, pastas, branches, contas) para gravar a tela | Python 3 | completo |
@@ -59,7 +59,7 @@ O Herdr traz mods próprios (por exemplo os `sheet-*` do layout "sheet"). Eles n
 
 ## Quem usa a configuração
 
-Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history` e `factory-dashboard` (provedor; o primeiro também contas e ícones), `esteira`, `branch` (provedor) e `factory-folders`, `setup` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche. A tela de Configurações (`blue-sky`) edita o arquivo e atualiza esses `config.js` sem reinstalar.
+Estes mods leem `template.config.json` (veja [PERSONALIZAR](PERSONALIZAR.md)): `agent-control`, `hide-names`, `better-alerts`, `spaces-sidebar`, `factory-home`, `factory-agents`, `factory-sidebar`, `factory-history` e `factory-dashboard` (provedor; o primeiro também contas e ícones), `esteira`, `branch` (provedor) e `factory-folders` (pasta dos projetos). Cada um tem um `config.js` que o instalador preenche. A tela de Configurações (`blue-sky`) edita o arquivo e atualiza esses `config.js` sem reinstalar.
 
 ## Escrever o seu
 

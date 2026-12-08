@@ -34,13 +34,28 @@ cd herdr-blue-sky
 ./install.sh --perfil completo
 ```
 
-Depois **reinicie o Herdr** e escolha o layout `blue-sky`. Um popup pergunta onde ficam seus projetos, e o resto se ajusta na tela de **Configurações**.
+Depois **reinicie o Herdr** e escolha o layout `blue-sky`. O assistente de boas-vindas abre sozinho.
+
+## Primeiro uso
+
+![Boas-vindas ao Blue Sky](docs/setup.png)
+
+Em menos de um minuto, e tudo pode ser pulado:
+
+1. **Sua máquina**: confere Git, Python, login do `gh` e o agente instalado, com o comando para o que faltar.
+2. **Projetos**: a pasta onde eles ficam e onde estão suas issues e pull requests.
+3. **Contas**: acha suas contas do Claude Code para você nomear.
+4. **O que ligar**: cada ferramenta com foto e um botão de liga e desliga.
+
+![Escolhendo o que ligar](docs/setup-ligar.png)
+
+Nada é gravado antes de **Concluir**. Para refazer: Home → **Configurações** → **Assistente inicial**. No perfil `essencial` são só os dois primeiros passos.
 
 Sem `git`, use **Code → Download ZIP**. No Windows e para outras opções, veja [INSTALAR](docs/INSTALAR.md).
 
 | | `essencial` | `completo` |
 | --- | --- | --- |
-| Painéis, Changes, popup inicial, notificações | sim | sim |
+| Painéis, Changes, assistente inicial, notificações | sim | sim |
 | Home, Dashboard, Histórico, Backlog, Worklog, Configurações | não | sim |
 | Layout pronto | `main` | `blue-sky` |
 | Precisa de | `git` | Python 3 e `gh`, `glab` ou app password do Bitbucket |
