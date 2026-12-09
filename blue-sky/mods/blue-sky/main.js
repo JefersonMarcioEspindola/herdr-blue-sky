@@ -270,7 +270,7 @@ export default class BlueSky extends View {
 
   // The scrolling body, with the save bar held at the bottom while there is something to save.
   page(t, body) {
-    return v_flex().size_full().bg(t.background)
+    return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border)
       .child(v_flex().id("bs-scroll").flex_1().min_h(0).w_full().items_center().overflow_y_scrollbar().child(body))
       .when(this.dirty(), (el) => el.child(h_flex().flex_none().h(48).px(20).gap(8).items_center().justify_end().border_t(1).border_color(t.border)
         .child(div().flex_1().text_size(11.5).text_color(t.dim).child("Alterações não salvas"))

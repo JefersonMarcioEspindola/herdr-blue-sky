@@ -51,6 +51,10 @@ A primeira da lista é a padrão. As contas alimentam o uso do modelo (limites d
 
 O que mostrar e o ocultar nomes não ficam neste arquivo: são chaves da tela de Configurações, guardadas pelo próprio Herdr.
 
+## Tema claro e escuro
+
+O layout declara `"theme": { "light": "blue-sky-light", "dark": "blue-sky" }` e o Herdr escolhe pelo modo do sistema (ou pelo `appearance` do `settings.json`). As cores estão em `themes/blue-sky.json` e `themes/blue-sky-light.json`; troque ali para mudar a paleta. A imagem da Home de cada tema fica em `mods/factory-home/`: `halftone-blue-soft.png` no escuro e `halftone-light.png` no claro (o `halftone-light.py` gera a clara, com Pillow).
+
 ## O que não está no arquivo
 
 - **Atalhos:** `keys.json`.

@@ -400,7 +400,7 @@ export default class FactoryDashboard extends View {
           .child(this.prList(t, "merged", "Mergeados em 7 dias", g.merged, hidden)))
         .child(this.repos(t, g, hidden));
     }
-    return v_flex().size_full().bg(t.background)
+    return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border)
       .child(v_flex().id("dash-scroll").size_full().items_center().overflow_y_scrollbar().child(body));
   }
 }

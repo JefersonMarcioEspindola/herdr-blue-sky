@@ -129,10 +129,7 @@
                   "content": {
                     "mod": "factory-home"
                   },
-                  "background": {
-                    "image": "mods/factory-home/halftone-blue-soft.png",
-                    "fit": "cover"
-                  },
+                  "background": "background",
                   "radius": 10
                 },
                 {
@@ -262,7 +259,10 @@
     }
   ],
   "background": "canvas",
-  "theme": "blue-sky",
+  "theme": {
+    "light": "blue-sky-light",
+    "dark": "blue-sky"
+  },
   "terminal_padding": [
     14,
     12

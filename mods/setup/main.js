@@ -11,7 +11,7 @@
 
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { theme, settings, shared, setShared, nextCommand, openOverlay, closeOverlay, pickFolder, props, home, appHome, exec, readTextFile, notify, checking } from "herdr";
+import { theme, shared, setShared, nextCommand, openOverlay, closeOverlay, pickFolder, props, home, appHome, exec, readTextFile, notify, checking } from "herdr";
 import * as fs from "fs/promises";
 
 // O diálogo e o céu pontilhado da Home, cortado na mesma proporção.
@@ -30,6 +30,7 @@ const FEATURES = [
   ["worklog", "Worklog", "O que os agentes fizeram no dia.", "worklog", 148, 330],
 ];
 
+const isDark = (t) => { const b = String(t.background ?? "#000000"); return (parseInt(b.slice(1, 3), 16) + parseInt(b.slice(3, 5), 16) + parseInt(b.slice(5, 7), 16)) / 3 < 128; };
 const pretty = (p, h) => (p === h ? "~" : p.startsWith(h + "/") ? "~" + p.slice(h.length) : p);
 const soft = (color, alpha = "22") => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}${alpha}` : color);
 
@@ -322,7 +323,7 @@ export default class Setup extends View {
           })
           .child(!last ? "Continuar" : this.saving ? "Salvando…" : "Concluir")));
     return div().relative().size_full().bg(t.popover)
-      .when(settings().dark !== false, (el) => el.child(this.sky(0.35)))
+      .when(isDark(t), (el) => el.child(this.sky(0.35)))
       .child(page);
   }
 }

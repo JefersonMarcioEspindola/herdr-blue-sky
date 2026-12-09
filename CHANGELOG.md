@@ -2,6 +2,15 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [1.3.0] - 2026-12-09
+
+### Novo
+- **Tema claro.** O layout agora traz o par Blue Sky (escuro) e Blue Sky Light (claro) e segue o modo do sistema, ou o que você escolher nas configurações do Herdr. O degradê da Home tem uma versão clara.
+- A Home desenha o próprio fundo, cortado como "cover" e preso no canto de baixo à direita, para cada tema usar a sua imagem.
+
+### Corrigido
+- Home, Dashboard, Histórico e Configurações tinham o fundo quadrado e sem borda; agora têm canto arredondado e a borda de 1px dos outros painéis.
+
 ## [1.2.0] - 2026-12-09
 
 ### Novo

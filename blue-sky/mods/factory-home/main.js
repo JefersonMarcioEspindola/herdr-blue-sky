@@ -4,7 +4,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { checking, run, layout, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec } from "herdr";
+import { checking, run, layout, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec, settings } from "herdr";
 import * as accounts from "./accounts.js";
 import * as alias from "./alias.js";
 import config from "./config.js";
@@ -343,6 +343,17 @@ export default class FactoryHome extends View {
       .child("Configurações");
   }
 
+  // O céu pontilhado, cortado como "cover" e preso no canto de baixo à direita, onde o brilho nasce. Cada tema tem o seu.
+  sky(t) {
+    const W = 2400, H = 1400;
+    const { w, h } = this.box ?? { w: W / 2, h: H / 2 };
+    const scale = Math.max(w / W, h / H);
+    const bg = String(t.background ?? "#000000");
+    const dark = (parseInt(bg.slice(1, 3), 16) + parseInt(bg.slice(3, 5), 16) + parseInt(bg.slice(5, 7), 16)) / 3 < 128;
+    return image(`mods/factory-home/${dark ? "halftone-blue-soft" : "halftone-light"}.png`)
+      .absolute().left(w - W * scale).top(h - H * scale).w(W * scale).h(H * scale);
+  }
+
   render(cx) {
     const t = theme();
     if (props()?.pick) return this.spacePicker(t);
@@ -354,8 +365,18 @@ export default class FactoryHome extends View {
     if (machineState !== "ready") this.agentRequest = null;
     const has = (node) => node?.id === "bluesky" || (node?.children ?? []).some(has);
     return v_flex()
+      .id("home-root")
       .size_full()
       .relative()
+      .overflow_hidden()
+      .rounded(10)
+      .border_1()
+      .border_color(t.border)
+      .on_size_change((size, cx) => {
+        const w = Math.floor(size.width / (settings().zoom || 1)), h = Math.floor(size.height / (settings().zoom || 1));
+        if (w > 0 && h > 0 && (w !== this.box?.w || h !== this.box?.h)) { this.box = { w, h }; cx.notify(); }
+      })
+      .child(this.sky(t))
       .child(v_flex()
         .size_full()
         .flex_1()
@@ -363,7 +384,7 @@ export default class FactoryHome extends View {
         .justify_center()
         .px(24)
         .pb(40)
-      .child(div().mt(26).text_size(34).font_normal().text_color("#f2f2f2").child("No que vamos trabalhar?"))
+      .child(div().mt(26).text_size(34).font_normal().text_color(t.foreground).child("No que vamos trabalhar?"))
       .child(this.composer(t, space, target, machineState)))
       .when(has(layout()), (el) => el.child(this.setupButton(t)));
   }

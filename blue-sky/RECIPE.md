@@ -6,7 +6,7 @@ Uma janela escura e azul para quem roda vários agentes de código: à esquerda 
 
 ## What you see
 
-Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12, 16]`). Fundo `canvas` `#050505`, tema próprio `blue-sky` (`themes/blue-sky.json`), divisores de 1px na cor `border`, margem interna do terminal `[14, 12]`.
+Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12, 16]`). Dois temas, escolhidos pelo modo do sistema: `blue-sky` (escuro: `canvas` `#050505`, `chrome` `#0a0a0a`) e `blue-sky-light` (claro: `canvas` `#eef2f8`, `chrome` `#f4f6fa`, texto `#111827`, mesmo `accent` `#266ff7`). Divisores de 1px na cor `border`, margem interna do terminal `[14, 12]`.
 
 **Coluna esquerda, 331px** (fundo `chrome` `#0a0a0a`), de cima para baixo:
 - Marca do Herdr, 46px (mod `workspace-chrome` de fábrica); arrastar move a janela.
@@ -19,9 +19,9 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 - Corpo com 8px de margem e 8px entre as partes: a pilha principal (`main-stack`) e, à direita, o painel `panel` de 325px (mín. 280, máx. 900).
 - Linha de status, 28px: `hide-names` à esquerda e, à direita, 104px de `worklog` com `part: "status"`.
 
-**Pilha principal**, uma tela por vez, todas com raio 10:
+**Pilha principal**, uma tela por vez, todas com raio 10 e borda de 1px na cor `border` (cada mod desenha a sua):
 - `main`: os terminais da aba ativa (`{ "tab": "active" }`), cabeçalho de painel de 30px (`pane-names`), borda 1px `border`, foco 1px `#d97757`.
-- `home`: imagem `mods/factory-home/halftone-blue-soft.png` em `cover`; título grande "No que vamos trabalhar?", caixa de texto que cresce até 600px e depois rola, escolha de agente/conta, pasta e space, botão redondo azul de enviar; no canto superior direito o botão "Configurações".
+- `home`: o céu pontilhado, desenhado pelo próprio mod (`halftone-blue-soft.png` no escuro, `halftone-light.png` no claro), cortado como "cover" e preso no canto de baixo à direita; título grande "No que vamos trabalhar?", caixa de texto que cresce até 600px e depois rola, escolha de agente/conta, pasta e space, botão redondo azul de enviar; no canto superior direito o botão "Configurações".
 - `history`: histórico de conversas.
 - `dashboard`: um cartão por conta com os limites de 5 horas e da semana (a barra da semana tem uma linha de ritmo parelho e, abaixo, a previsão: "vai durar" ou quando acaba); a seção "Onde foi o uso" com o total de tokens, as barras por dia e as listas de projetos e modelos (7, 30 ou 90 dias); depois estatísticas, calendário e pull requests.
 - `bluesky`: a tela de configurações (abaixo).
@@ -44,7 +44,7 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 
 ## Built from
 
-Árvore do layout (`layouts/blue-sky.json`): `row root` → `column sidebar` (`brand`, `factory-nav`, `column sidebar-lists` com `spaces`, `sidebar-footer`) e `column work` (`tabs`, `row work-body` com `stack main-stack` e `column panel` com `stack panel-body`, `row status-row`). Flutuantes na borda de baixo, alinhados ao fim: `better-alerts` e `setup`. Raiz: `theme: "blue-sky"`, `toast: "toast-names"`, `preview: "layouts/blue-sky.svg"`.
+Árvore do layout (`layouts/blue-sky.json`): `row root` → `column sidebar` (`brand`, `factory-nav`, `column sidebar-lists` com `spaces`, `sidebar-footer`) e `column work` (`tabs`, `row work-body` com `stack main-stack` e `column panel` com `stack panel-body`, `row status-row`). Flutuantes na borda de baixo, alinhados ao fim: `better-alerts` e `setup`. Raiz: `theme: { light: "blue-sky-light", dark: "blue-sky" }`, `toast: "toast-names"`, `preview: "layouts/blue-sky.svg"`.
 
 **Mods deste pacote** (`mods/`, todos `place: "none"`): `factory-sidebar`, `factory-home`, `factory-history`, `factory-dashboard`, `factory-agents`, `factory-folders`, `blue-sky`, `setup`, `spaces-sidebar`, `tabs-names`, `pane-names`, `hide-names`, `changes-plus`, `branch`, `esteira`, `worklog`, `agent-control`, `better-alerts`, `toast-names`.
 
@@ -56,11 +56,11 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 
 **Programas que rodam (`exec`):** `git`, `gh`, `glab`, `python3`, `hc`, `claude`, `agy`, `curl`, `sh`, `open`, `osascript`, `xdg-mime`, `gdbus`, `test`, `find`, `env`, `ddev`. Rede: `curl` na API do Bitbucket (só quando o provedor é Bitbucket) e o que `gh`/`glab` fazem. Leem fora da própria pasta: as pastas `~/.claude*` das contas do Claude Code, a pasta dos projetos escolhida e os dados do Worklog. Escrevem fora da própria pasta: `template.config.json` e os `config.js` dos outros mods (só quando você aperta Salvar ou Concluir, sempre com `.bak`).
 
-**Arte:** `mods/factory-home/halftone-blue-soft.png` (2400x1400, degradê pontilhado azul, forte no canto inferior direito), ícones SVG dentro de cada mod e `layouts/blue-sky.svg` para o seletor de layouts. A imagem das boas-vindas é um recorte 1400x1080 do mesmo degradê, `mods/setup/img/ceu.png`.
+**Arte:** `mods/factory-home/halftone-blue-soft.png` (escuro) e `halftone-light.png` (claro), 2400x1400, degradê pontilhado azul forte no canto inferior direito, ícones SVG dentro de cada mod e `layouts/blue-sky.svg` para o seletor de layouts. A imagem das boas-vindas é um recorte 1400x1080 do mesmo degradê, `mods/setup/img/ceu.png`.
 
 ## Watch out
 
-- Copie também `themes/blue-sky.json`: o layout aponta para esse tema e sem ele as cores caem no padrão.
+- Copie também `themes/blue-sky.json` e `themes/blue-sky-light.json`: o layout aponta para eles e sem os arquivos as cores caem no padrão.
 - Os mods de fábrica `files` e `workspace-chrome` precisam existir no Herdr (existem desde a 0.1.x). Não os sobrescreva.
 - Um mod só importa da própria pasta. Por isso `provider.js`, `accounts.js`, `alias.js` e `models.js` aparecem repetidos em vários mods; deixe as cópias iguais.
 - O perfil sem GitHub/GitLab/Bitbucket esconde Backlog e o cartão do PR; Python 3 é necessário para Dashboard, Histórico e Configurações.
@@ -73,7 +73,7 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 ## Done when
 
 1. `herdr-app check mods/<nome>` passa para cada um dos 19 mods, e `layouts/blue-sky.json` não gera `layout.error`.
-2. `layout.switch {name: "blue-sky"}` mostra a coluna esquerda de 331px, a barra de abas de 42px e a linha de status de 28px.
+2. Com `appearance` `light` e depois `dark`, o layout usa `blue-sky-light` e `blue-sky`, e a Home troca de imagem. `layout.switch {name: "blue-sky"}` mostra a coluna esquerda de 331px, a barra de abas de 42px e a linha de status de 28px.
 3. `layout.select` com `child` igual a `home`, `history`, `dashboard`, `bluesky` e `main` mostra cada tela da pilha.
 4. Digitar vários parágrafos na Home faz a caixa crescer até 600px e depois rolar por dentro; Shift+Enter quebra a linha e Enter envia.
 5. Com `setup.done` falso, o assistente abre sozinho; `setup.open` três vezes seguidas deixa uma janela só; Concluir grava `setup.done` e fecha.

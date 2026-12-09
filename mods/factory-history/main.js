@@ -123,7 +123,7 @@ export default class FactoryHistory extends View {
     const empty = this.failed ? `Não consegui ler o histórico: ${this.failed}`
       : !this.list ? "Lendo as conversas…"
       : !list.length ? (this.all ? "Nenhuma conversa encontrada." : "Nenhuma conversa neste projeto. Veja em Todos.") : null;
-    return v_flex().size_full().bg(t.background).items_center()
+    return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border).items_center()
       .child(v_flex().size_full().max_w(920).px(20).pt(22).gap(10)
         .child(h_flex().flex_none().gap(8).items_center()
           .child(div().flex_1().min_w(0).truncate().text_size(22).text_color(t.foreground).child("Histórico"))
