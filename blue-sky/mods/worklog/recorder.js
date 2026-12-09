@@ -8,9 +8,12 @@
 // Only one copy records: the `status` part, in the status bar. Everything else only reads the files.
 // Reports and edits come in through the inbox (see store.js) and are applied here.
 
-import { agents, panes, terminals, exec, readTextFile, writeTextFile, watchFolder } from "herdr";
+import { agents, panes, terminals, exec, readTextFile, writeTextFile, watchFolder, shared } from "herdr";
 import * as fs from "fs/promises";
 import * as store from "./store.js";
+
+// The task as the agent shows it; the Antigravity sets none, so its conversation's title (factory-sidebar's agy-titles.py).
+const taskTitle = (a) => store.cleanTitle(a.title, a.program?.name, a.address) ?? shared("agy.titles")?.[a.address] ?? null;
 
 const RESUME = 15 * 60000; // a blocked stretch that goes back to work within this is the same entry
 const JOIN = 30 * 60000;   // a report joins a stretch of the same folder that ended this recently
@@ -82,6 +85,16 @@ export class Recorder {
       }
     }
     for (const [address, ref] of [...this.open]) if (!seen.has(address)) this.finish(ref, "stopped", now, cx);
+    // Entradas do Antigravity gravadas com o endereço do terminal ("t30") ganham o título da conversa.
+    if (now - (this.healAt ?? 0) > 15000) {
+      this.healAt = now;
+      const titles = shared("agy.titles") ?? {};
+      for (const [day, d] of this.days) {
+        for (const e of d.data.entries) {
+          if (store.isAddress(e.terminalTitle) && titles[e.terminal]) { e.terminalTitle = titles[e.terminal]; this.dirty.add(day); }
+        }
+      }
+    }
     if (this.open.size && now - this.seenAt > SEEN) {
       this.seenAt = now;
       for (const ref of this.open.values()) { const e = this.entry(ref); if (e) { e.seen = now; this.dirty.add(ref.day); } }
@@ -98,7 +111,7 @@ export class Recorder {
   // The task's name as the agent shows it on its terminal. True when it changed.
   refresh(e, a) {
     if (!e) return false;
-    const title = store.cleanTitle(a.title, a.program?.name);
+    const title = taskTitle(a);
     let changed = false;
     if (title && title !== e.terminalTitle) { e.terminalTitle = title; changed = true; }
     if (a.tab_name && a.tab_name !== e.tab) { e.tab = a.tab_name; changed = true; }
@@ -137,7 +150,7 @@ export class Recorder {
       start,
       end: null,
       status: "working",
-      terminalTitle: store.cleanTitle(a.title, a.program?.name),
+      terminalTitle: taskTitle(a),
     };
     d.data.entries.push(e);
     this.open.set(a.address, { day, id: e.id });

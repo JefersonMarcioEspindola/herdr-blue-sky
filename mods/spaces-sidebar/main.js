@@ -103,7 +103,9 @@ function tabTitle(tab, l) {
   const live = clean(l?.title);
   const path = /^[~/]|^[A-Za-z]:\\/.test((l?.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && live !== (l?.terminal ?? l?.address) && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== l?.program?.key;
-  return (tab.name === prog || !tab.named) && telling ? live : tab.name;
+  // O Antigravity não põe título no terminal: o título da conversa vem do agy (mod factory-sidebar).
+  const name = telling ? live : l?.program?.agent ? shared("agy.titles")?.[l?.terminal ?? l?.address] : null;
+  return (tab.name === prog || !tab.named) && name ? name : tab.name;
 }
 
 function duration(ms) {

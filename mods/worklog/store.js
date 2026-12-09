@@ -69,16 +69,18 @@ export async function send(message) {
 // ---- describing an entry ----
 
 // A terminal title that names a task: without the spinner glyph in front, and not just the program.
-export function cleanTitle(title, program) {
+export function cleanTitle(title, program, address) {
   const s = String(title ?? "").replace(/^[^\p{L}\p{N}"'([/~]+/u, "").trim();
-  if (!s || s.startsWith("/") || s.startsWith("~")) return null;
+  if (!s || s.startsWith("/") || s.startsWith("~") || s === address) return null;
   const low = s.toLowerCase();
   const plain = ["claude", "claude code", "codex", "antigravity", "agy", "zsh", "bash", "node", "opencode", "pi", String(program ?? "").toLowerCase()];
   return plain.includes(low) ? null : s.slice(0, 160);
 }
 
 // What an entry is called: a rename, else the agent's report, else the task on its terminal, else where it worked.
-export const titleOf = (e) => e.renamed || e.report?.title || e.terminalTitle || `Agent in ${projectOf(e)}`;
+// A terminal's own address ("t30") is not a task: the Antigravity reports it as its title.
+export const isAddress = (s) => /^t[0-9a-z]{1,4}$/.test(String(s ?? ""));
+export const titleOf = (e) => e.renamed || e.report?.title || (isAddress(e.terminalTitle) ? null : e.terminalTitle) || `Agent in ${projectOf(e)}`;
 export const projectOf = (e) => e.movedTo || e.project || e.space || "no project";
 
 // Its state as a word: a report's status wins once the stretch has ended.

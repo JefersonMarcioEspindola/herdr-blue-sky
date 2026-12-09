@@ -79,7 +79,7 @@ Descreva a tarefa, escolha agente, conta, pasta e Space. **Enter** envia, **Shif
 
 ### Dashboard
 
-Limite de 5 horas e da semana de cada conta do Claude Code, dias trabalhados e pull requests.
+Limite de 5 horas e da semana de cada conta do Claude Code, **com a previsão de se ele vai durar até renovar**, para onde foram os tokens (por projeto, modelo e dia) e o que você fez no provedor: dias trabalhados e pull requests.
 
 ![Dashboard](docs/dashboard.png)
 
@@ -110,6 +110,7 @@ As chaves de **O que mostrar** e **Ocultar nomes** valem na hora. O restante val
 
 - O Blue Sky não tem servidor próprio nem coleta dados.
 - O Dashboard, o Backlog e a Branch consultam o seu provedor com o login que você já fez.
+- A seção "Onde foi o uso" do Dashboard lê as conversas do Claude Code só para somar tokens. O texto delas não é guardado nem enviado a lugar nenhum.
 - O **resumo do dia** só roda quando você clica, e envia os registros daquele dia ao modelo escolhido (Anthropic ou Google).
 - As imagens deste repositório usam dados de demonstração.
 
@@ -147,6 +148,6 @@ O número da versão aparece na tela de Configurações. O que mudou em cada uma
 
 ## Licença e créditos
 
-Código próprio sob [MIT](LICENSE). Parte dos mods deriva dos mods do Herdr e de [munza/herdr-mods](https://github.com/munza/herdr-mods), sob [Apache-2.0](LICENSE-Apache-2.0): veja [NOTICE](NOTICE). Os ícones em `icons/` trazem as licenças na própria pasta.
+Código próprio sob [MIT](LICENSE). Parte dos mods deriva dos mods do Herdr e de [munza/herdr-mods](https://github.com/munza/herdr-mods), sob [Apache-2.0](LICENSE-Apache-2.0): veja [NOTICE](NOTICE). Os ícones em `icons/` trazem as licenças na própria pasta. A previsão da semana e a visão de uso por projeto do Dashboard se inspiram no Agent Usage do [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (Stefano Ginella, Apache-2.0); o código é próprio, escrito do zero.
 
 Projeto independente, sem vínculo oficial com o Herdr, a Anthropic ou o Google.

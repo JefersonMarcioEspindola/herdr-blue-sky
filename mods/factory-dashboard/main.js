@@ -1,9 +1,10 @@
-// Dashboard: quanto cada conta do Claude já usou do limite e o que o GitHub conta do trabalho
-// (dias, pull requests e repositórios), pelo `gh` já logado.
+// Dashboard: quanto cada conta do Claude já usou do limite (e se vai durar a semana), para onde foram
+// os tokens (por projeto, modelo e dia) e o que o GitHub conta do trabalho (dias, pull requests e
+// repositórios), pelo `gh` já logado.
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { theme, layout, run, exec, home, shared, setShared, settings, checking } from "herdr";
+import { theme, layout, run, exec, home, appHome, shared, setShared, settings, checking } from "herdr";
 import * as accounts from "./accounts.js";
 import * as alias from "./alias.js";
 import config from "./config.js";
@@ -19,6 +20,31 @@ const mods = () => `${home()}/.config/herdr-app/mods`;
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 const day = (iso) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 const RANGES = [[7, "7 dias"], [30, "30 dias"], [366, "1 ano"]];
+const TOKEN_RANGES = [[7, "7 dias"], [30, "30 dias"], [90, "90 dias"]];
+const WEEK = 7 * 86400000;
+const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+const fmt = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// "claude-sonnet-5-5-20260101" → "Sonnet 5.5"
+function modelName(id) {
+  const m = /^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/.exec(id);
+  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}` : id.replace(/^claude-/, "");
+}
+// A semana não é um "vai que vai": com o ritmo de agora, quanto terá gasto quando renovar, ou quando acaba.
+function forecast(w) {
+  if (!w || w.pct == null || !w.resets) return null;
+  const end = Date.parse(w.resets), now = Date.now();
+  if (!(end > now)) return null;
+  const elapsed = 1 - (end - now) / WEEK;
+  const at = (ms) => { const d = new Date(ms); return `${WEEKDAYS[d.getDay()]} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+  if (w.pct >= 100) return { pace: elapsed, tone: "blocked", text: `Limite da semana atingido · ${renews(w.resets)}` };
+  if (elapsed < 0.05) return { pace: elapsed, tone: null, text: "Começo da semana: ainda é cedo para prever." };
+  const projected = w.pct / elapsed;
+  if (projected <= 100) return { pace: elapsed, tone: projected >= 85 ? "working" : "done", text: `No ritmo de agora chega a ~${Math.round(projected)}% quando renovar. Vai durar.` };
+  const left = ((100 - w.pct) / w.pct) * (now - (end - WEEK));
+  return { pace: elapsed, tone: "blocked", text: `No ritmo de agora o limite acaba ${at(now + left)}, antes de renovar (${at(end)}).` };
+}
 
 function ago(iso) {
   if (!iso) return "";
@@ -47,6 +73,9 @@ export default class FactoryDashboard extends View {
     this.github = null;
     this.usage = saved("dashboard.usage") ?? {};
     this.usageAt = 0;
+    this.tokens = null;
+    this.tokensAt = 0;
+    this.tokRange = Number(localStorage.getItem("dashboard.tokrange")) || 30;
     this.range = Number(localStorage.getItem("dashboard.range")) || 30;
     this.owner = null;
     this.limit = 25;
@@ -67,6 +96,7 @@ export default class FactoryDashboard extends View {
         if (Date.now() - (this.github?.at ?? 0) > 600000) this.loadGithub(cx);
       }
       if (Date.now() - this.usageAt > 180000) this.loadUsage(cx);
+      if (Date.now() - this.tokensAt > 300000) this.loadTokens(cx);
     });
   }
 
@@ -106,6 +136,19 @@ export default class FactoryDashboard extends View {
     }
   }
 
+  // Tokens por dia, projeto e modelo, somados das conversas de todas as contas (usage.py guarda um resumo por arquivo).
+  loadTokens(cx) {
+    this.tokensAt = Date.now();
+    cx.spawn(async (cx) => {
+      try {
+        const dirs = accounts.ACCOUNTS.map((a) => a.dir ?? "");
+        const r = await exec("python3", ["-I", `${mods()}/factory-dashboard/usage.py`, `${appHome()}/data/dashboard-usage.json`, ...dirs], { timeout: 180000 });
+        this.tokens = JSON.parse(r.stdout);
+      } catch { /* fica o que já havia */ }
+      cx.notify();
+    });
+  }
+
   open(url) {
     exec("open", [url]);
   }
@@ -134,20 +177,25 @@ export default class FactoryDashboard extends View {
     return v_flex().p(12).gap(8).rounded(12).border_1().border_color(t.border).bg(t.surface);
   }
 
-  meter(t, label, w) {
+  meter(t, label, w, pace) {
     const pct = Math.round(w?.pct ?? 0);
     const tone = pct >= 90 ? t.blocked : pct >= 70 ? t.working : t.accent;
     return v_flex().flex_1().min_w(0).gap(4).px(10).py(8).rounded(9).bg(t.background)
       .child(div().text_size(10.5).text_color(t.dim).child(label))
       .child(div().text_size(18).text_color(pct >= 70 ? tone : t.foreground).child(`${pct}%`))
-      .child(h_flex().h(6).w_full().rounded_full().bg(t.raised)
-        .child(div().h(6).rounded_full().bg(tone).w(`${Math.min(100, pct)}%`)))
+      .child(h_flex().relative().h(6).w_full().rounded_full().bg(t.raised)
+        .child(div().h(6).rounded_full().bg(tone).w(`${Math.min(100, pct)}%`))
+        // A linha é o ritmo parelho: onde a barra estaria se o uso fosse igual todos os dias.
+        .when(pace != null, (el) => el.child(h_flex().absolute().top(0).left(0).size_full()
+          .child(div().w(`${Math.max(0, Math.min(100, pace * 100))}%`).h(6))
+          .child(div().w(2).h(6).bg(t.foreground).opacity(0.75)))))
       .child(div().min_w(0).truncate().text_size(10.5).text_color(t.dim).child(renews(w?.resets)));
   }
 
   usageCard(t, a, hidden) {
     const u = this.usage[a.id];
     const has = Boolean(u?.five_hour || u?.seven_day);
+    const fc = forecast(u?.seven_day);
     return this.card(t).id(`use-${a.id}`).flex_1().min_w(250).cursor_pointer().hover((s) => s.border_color(soft(t.accent, "66")))
       .tooltip("Usar esta conta na próxima sessão (abre a Home)")
       .on_click(() => { setShared("factory.account", a.id); setShared("factory.agent", "Claude Code"); run("layout.select", { stack: "main-stack", child: "home" }); })
@@ -155,8 +203,63 @@ export default class FactoryDashboard extends View {
         .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(hidden ? "Conta" : a.name))
         .when(Boolean(u?.plan), (el) => el.child(this.tag(t, u.plan, t.accent))))
       .when(has, (el) => el.child(h_flex().gap(8)
-        .child(this.meter(t, "5 horas", u.five_hour)).child(this.meter(t, "Semana", u.seven_day))))
+        .child(this.meter(t, "5 horas", u.five_hour)).child(this.meter(t, "Semana", u.seven_day, fc?.pace))))
+      .when(Boolean(fc), (el) => el.child(h_flex().gap(8).items_stretch()
+        .child(div().w(3).flex_none().rounded_full().bg(fc.tone ? t[fc.tone] : t.dim))
+        .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.muted).child(fc.text))))
       .when(!has, (el) => el.child(div().text_size(11.5).text_color(t.dim).child(u ? "Sem limite de assinatura para mostrar" : "Lendo…")));
+  }
+
+  // Para onde foram os tokens: o total, o dia a dia, e quem gastou (projetos e modelos).
+  tokensSection(t, hidden) {
+    if (!this.tokens) return div().py(12).text_size(12).text_color(t.dim).child("Lendo as conversas… na primeira vez leva alguns segundos.");
+    const R = this.tokRange, today = new Date();
+    const keys = (from, n) => Array.from({ length: n }, (_x, i) => { const d = new Date(today); d.setDate(today.getDate() - from - (n - 1 - i)); return dayKey(d); });
+    const cur = keys(0, R), prev = keys(R, R);
+    const sum = (o) => Object.values(o ?? {}).reduce((n, m) => n + Object.values(m).reduce((a, b) => a + b, 0), 0);
+    const perDay = cur.map((k) => sum(this.tokens.days[k]));
+    const total = perDay.reduce((a, b) => a + b, 0);
+    const before = prev.reduce((n, k) => n + sum(this.tokens.days[k]), 0);
+    if (total === 0) return div().py(12).text_size(12).text_color(t.dim).child(`Nenhum uso nos últimos ${R} dias.`);
+    const byProject = {}, byModel = {};
+    for (const k of cur) for (const [p, models] of Object.entries(this.tokens.days[k] ?? {})) for (const [m, n] of Object.entries(models)) {
+      byProject[p] = (byProject[p] ?? 0) + n;
+      const name = modelName(m);
+      byModel[name] = (byModel[name] ?? 0) + n;
+    }
+    const top = (o, k) => {
+      const all = Object.entries(o).sort((a, b) => b[1] - a[1]);
+      const head = all.slice(0, k), rest = all.slice(k).reduce((n, [, v]) => n + v, 0);
+      return rest > 0 ? [...head, [`outros ${all.length - k}`, rest]] : head;
+    };
+    const list = (rows, label, names) => {
+      const max = Math.max(1, ...rows.map(([, v]) => v));
+      return v_flex().flex_1().min_w(220).gap(8).p(12).rounded(12).border_1().border_color(t.border).bg(t.surface)
+        .child(div().text_size(10.5).font_semibold().text_color(t.dim).child(label.toUpperCase()))
+        .children(rows.map(([name, v], i) => v_flex().gap(3)
+          .child(h_flex().gap(8)
+            .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.foreground).child(names ? `Projeto ${i + 1}` : name))
+            .child(div().text_size(11.5).text_color(t.muted).child(fmt(v)))
+            .child(div().w(34).text_size(11).text_color(t.dim).flex().justify_end().child(`${Math.round((v / total) * 100)}%`)))
+          .child(div().h(4).w_full().rounded_full().bg(t.raised).child(div().h(4).rounded_full().bg(t.accent).w(`${Math.max(2, (v / max) * 100)}%`)))));
+    };
+    const peak = Math.max(1, ...perDay);
+    // Só compara quando há registro desde o começo do período anterior; senão a porcentagem engana.
+    const first = Object.keys(this.tokens.days).sort()[0];
+    const change = before > 0 && first && first <= prev[0] ? Math.round(((total - before) / before) * 100) : null;
+    return v_flex().flex_none().gap(8)
+      .child(h_flex().gap(14).p(12).rounded(12).border_1().border_color(t.border).bg(t.surface).items_end()
+        .child(v_flex().w(150).flex_none().gap(2)
+          .child(div().text_size(26).text_color(t.foreground).child(fmt(total)))
+          .child(div().text_size(11).text_color(t.dim).child(`tokens em ${R} dias`))
+          .when(change != null, (el) => el.child(div().pt(4).child(this.tag(t, `${change > 0 ? "+" : ""}${change}% vs. período anterior`, change > 0 ? t.working : t.done)))))
+        .child(h_flex().flex_1().min_w(0).h(64).gap(R > 30 ? 1 : 2).items_end()
+          .children(perDay.map((n, i) => div().id(`tok-${cur[i]}`).flex_1().min_w(1).rounded(2)
+            .h(n === 0 ? 2 : Math.max(3, (n / peak) * 64)).bg(n === 0 ? t.raised : t.accent)
+            .tooltip(`${day(cur[i])} · ${fmt(n)} tokens`)))))
+      .child(h_flex().gap(8).flex_wrap().items_start()
+        .child(list(top(byProject, 6), "Projetos", hidden))
+        .child(list(top(byModel, 5), "Modelos", false)));
   }
 
   stats(t, g) {
@@ -268,7 +371,7 @@ export default class FactoryDashboard extends View {
     const hidden = shared("names.hidden") === true;
     const g = this.github;
     const refresh = this.chip(t, "dash-refresh", this.loading ? "Atualizando…" : "Atualizar", false,
-      (_e, cx) => { this.loadGithub(cx); this.loadUsage(cx); });
+      (_e, cx) => { this.loadGithub(cx); this.loadUsage(cx); this.loadTokens(cx); });
     const body = v_flex().w_full().max_w(920).px(20).pt(16).pb(24).gap(8)
       .child(h_flex().flex_none().gap(8).items_center()
         .child(v_flex().flex_1().gap(2)
@@ -277,7 +380,10 @@ export default class FactoryDashboard extends View {
         .child(refresh))
       .child(this.heading(t, "Uso das contas do Claude"))
       .child(h_flex().flex_none().gap(8).flex_wrap().items_stretch().children(accounts.ACCOUNTS.map((a) => this.usageCard(t, a, hidden))))
-      .child(div().flex_none().text_size(10.5).text_color(t.dim).child(accounts.NOTE ?? ""))
+      .child(div().flex_none().text_size(10.5).text_color(t.dim).child(`A linha na barra da semana é o ritmo parelho. ${accounts.NOTE ?? ""}`))
+      .child(this.heading(t, "Onde foi o uso", h_flex().gap(6).children(TOKEN_RANGES.map(([n, label]) => this.chip(t, `tok-${n}`, label, this.tokRange === n,
+        (_e, cx) => { this.tokRange = n; localStorage.setItem("dashboard.tokrange", String(n)); cx.notify(); })))))
+      .child(this.tokensSection(t, hidden))
       .child(this.heading(t, PNAME, h_flex().gap(6).children(RANGES.map(([n, label]) => this.chip(t, `range-${n}`, label, this.range === n,
         (_e, cx) => { this.range = n; localStorage.setItem("dashboard.range", String(n)); cx.notify(); })))));
     if (this.failed) body.child(div().text_size(12).text_color(t.blocked).child(`${PNAME}: ${this.failed}`));

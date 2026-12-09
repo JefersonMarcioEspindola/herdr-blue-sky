@@ -2,6 +2,13 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [1.2.0] - 2026-12-09
+
+### Novo
+- Dashboard: previsão da semana em cada conta ("vai durar?" ou "acaba quinta 14:00"), com uma linha de ritmo parelho na barra.
+- Dashboard: seção **Onde foi o uso**, com tokens por dia, projeto e modelo em 7, 30 ou 90 dias e a comparação com o período anterior. Soma todas as contas lendo as conversas do Claude Code; o texto delas não é guardado.
+- Pasta `blue-sky/` no formato do herdr.dev (layout, mods, receita e imagem), com o tópico `herdr-layout`.
+
 ## [1.1.0] - 2026-12-08
 
 ### Novo
@@ -10,6 +17,7 @@ As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `
 
 ### Corrigido
 - Pedir o assistente de novo não empilha mais janelas.
+- Antigravity: a barra lateral, as abas e o Worklog passam a mostrar o título da conversa (lido do `agy`), em vez de "Antigravity" e do endereço do terminal ("t30").
 
 ## [1.0.0] - 2026-12-08
 

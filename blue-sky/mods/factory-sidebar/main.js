@@ -94,6 +94,9 @@ function sessionName(tab, pane) {
   const title = strip(pane?.title);
   const program = pane?.program?.name;
   if (title && title !== program && title !== pane?.terminal && !/^[~/]|^[A-Za-z]:\\/.test(title)) return title;
+  // O Antigravity não põe título no terminal: o título da conversa vem do próprio agy (agy-titles.py).
+  const agy = pane?.program?.agent ? shared("agy.titles")?.[pane.terminal] : null;
+  if (agy) return agy;
   // Aba sem nome rodando um agente: o nome do programa diz mais que o número.
   if (pane?.program?.agent && program) return program;
   return tab.name;
@@ -117,11 +120,29 @@ export default class FactorySidebar extends View {
     });
   }
 
+  // Título das conversas do Antigravity, por terminal, para os outros mods (barra lateral e abas).
+  detectTitles(cx) {
+    if (this.detectingTitles) return;
+    this.detectingTitles = true;
+    cx.spawn(async (cx) => {
+      try {
+        const r = await exec("python3", ["-I", `${home()}/.config/herdr-app/mods/factory-sidebar/agy-titles.py`], { timeout: 30000 });
+        const found = JSON.parse(r.stdout);
+        if (JSON.stringify(found) !== JSON.stringify(shared("agy.titles") ?? {})) setShared("agy.titles", found);
+      } catch { /* fica a última leitura */ }
+      this.detectingTitles = false;
+      cx.notify();
+    });
+  }
+
   init(_props, cx) {
     const part = props()?.part ?? "list";
     if (part === "nav" && !checking()) {
       cx.timer.every(8000, (cx) => { if (window()?.visible !== false) this.detect(cx); });
       cx.spawn(async (cx) => { await null; this.detect(cx); });
+      // O título só aparece depois das primeiras mensagens, então pergunta de novo de tempos em tempos.
+      cx.timer.every(20000, (cx) => { if (window()?.visible !== false) this.detectTitles(cx); });
+      cx.spawn(async (cx) => { await null; this.detectTitles(cx); });
     }
     if (part === "list") {
       let folded;

@@ -32,7 +32,9 @@ function label(tab, lead) {
   // clean() would strip a path's leading ~ or /: test the title with only its status glyph gone.
   const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
   const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
-  return (tab.name === prog || !tab.named) && telling ? live : base;
+  // O Antigravity não põe título no terminal: o título da conversa vem do agy (mod factory-sidebar).
+  const name = telling ? live : shared("agy.titles")?.[lead.terminal];
+  return (tab.name === prog || !tab.named) && name ? name : base;
 }
 
 // Layouts com Home (factory): sair dela ao escolher uma aba ou um Space.

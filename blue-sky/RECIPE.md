@@ -23,7 +23,7 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 - `main`: os terminais da aba ativa (`{ "tab": "active" }`), cabeçalho de painel de 30px (`pane-names`), borda 1px `border`, foco 1px `#d97757`.
 - `home`: imagem `mods/factory-home/halftone-blue-soft.png` em `cover`; título grande "No que vamos trabalhar?", caixa de texto que cresce até 600px e depois rola, escolha de agente/conta, pasta e space, botão redondo azul de enviar; no canto superior direito o botão "Configurações".
 - `history`: histórico de conversas.
-- `dashboard`: cartões com o uso das contas, estatísticas, calendário e pull requests.
+- `dashboard`: um cartão por conta com os limites de 5 horas e da semana (a barra da semana tem uma linha de ritmo parelho e, abaixo, a previsão: "vai durar" ou quando acaba); a seção "Onde foi o uso" com o total de tokens, as barras por dia e as listas de projetos e modelos (7, 30 ou 90 dias); depois estatísticas, calendário e pull requests.
 - `bluesky`: a tela de configurações (abaixo).
 
 **Painel direito** (`panel-body`, ativo `worklog`): `files` (de fábrica), `changes` (`changes-plus`), `branch`, `esteira` (Backlog) e `worklog`.
@@ -79,4 +79,5 @@ Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12,
 5. Com `setup.done` falso, o assistente abre sozinho; `setup.open` três vezes seguidas deixa uma janela só; Concluir grava `setup.done` e fecha.
 6. Em Configurações, desligar Branch faz o botão Branch sumir da barra de abas na hora.
 7. Salvar mudando a pasta dos projetos atualiza `template.config.json` (com `.bak`) e os `config.js`; um `template.config.json` quebrado não é sobrescrito.
-8. Um agente em `working` mostra o ponto amarelo pulsando, e um em `blocked` ou `done` faz o Agents mostrar "N need attention".
+8. No Dashboard, com conversas do Claude em `~/.claude/projects`, "Onde foi o uso" soma tokens por projeto e modelo e a comparação com o período anterior só aparece quando há histórico desde o começo dele.
+9. Um agente em `working` mostra o ponto amarelo pulsando, e um em `blocked` ou `done` faz o Agents mostrar "N need attention".
