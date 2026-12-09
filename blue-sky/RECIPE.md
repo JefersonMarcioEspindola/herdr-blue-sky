@@ -1,83 +1,85 @@
 # Herdr Blue Sky
 
-Uma janela escura e azul para quem roda vários agentes de código: à esquerda a navegação, os agentes e os spaces; no centro a conversa ou uma **Home** com um degradê pontilhado azul e uma caixa para começar um trabalho; à direita um painel que troca entre Files, Changes, Branch, Backlog e Worklog. Na primeira abertura um assistente de boas-vindas configura a máquina.
+A blue window for people who run several coding agents at once, in a dark theme and a light one. On the left: navigation, agents and spaces. In the middle: the conversation, or a **Home** with a dotted blue gradient and a box to start work. On the right: a panel that switches between Files, Changes, Branch, Backlog and Worklog. On first launch a welcome assistant sets up the machine. The whole interface is in English, with Portuguese one switch away.
 
 ![Herdr Blue Sky](preview.png)
 
 ## What you see
 
-Sem barra de título do sistema (`"titlebar": "none"`, botões do macOS em `[12, 16]`). Dois temas, escolhidos pelo modo do sistema: `blue-sky` (escuro: `canvas` `#050505`, `chrome` `#0a0a0a`) e `blue-sky-light` (claro: `canvas` `#eef2f8`, `chrome` `#f4f6fa`, texto `#111827`, mesmo `accent` `#266ff7`). Divisores de 1px na cor `border`, margem interna do terminal `[14, 12]`.
+No system title bar (`"titlebar": "none"`, macOS buttons at `[12, 16]`). Two themes, picked by the system appearance: `blue-sky` (dark: `canvas` `#050505`, `chrome` `#0a0a0a`) and `blue-sky-light` (light: `canvas` `#eef2f8`, `chrome` `#f4f6fa`, text `#111827`, same `accent` `#266ff7`). 1px dividers in the `border` color, terminal padding `[14, 12]`.
 
-**Coluna esquerda, 331px** (fundo `chrome` `#0a0a0a`), de cima para baixo:
-- Marca do Herdr, 46px (mod `workspace-chrome` de fábrica); arrastar move a janela.
-- Navegação, 204px (`factory-sidebar`, `part: "nav"`): Home, Dashboard, New session, Agents, Histórico, e um cartão "Sem agente em foco" (o agente em foco quando há um).
-- Lista de spaces (`spaces-sidebar`), ocupa o resto.
-- Rodapé, 69px (`workspace-chrome`, `footer: true`): Settings e Add machine.
+**Left column, 331px** (`chrome` background), top to bottom:
+- Herdr brand, 46px (factory mod `workspace-chrome`); dragging it moves the window.
+- Navigation, 204px (`factory-sidebar`, `part: "nav"`): Home, Dashboard, New session, Agents, History, and a card "No agent in focus" (the focused agent when there is one).
+- Space list (`spaces-sidebar`), taking the rest.
+- Footer, 69px (`workspace-chrome`, `footer: true`): Settings and Add machine.
 
-**Área de trabalho:**
-- Barra de abas, 42px (`tabs-names`): as abas do space e, à direita, botões Files, Changes, Branch, Backlog, Worklog (cada um só aparece se estiver ligado).
-- Corpo com 8px de margem e 8px entre as partes: a pilha principal (`main-stack`) e, à direita, o painel `panel` de 325px (mín. 280, máx. 900).
-- Linha de status, 28px: `hide-names` à esquerda e, à direita, 104px de `worklog` com `part: "status"`.
+**Work area:**
+- Tab bar, 42px (`tabs-names`): the space's tabs and, on the right, buttons for Files, Changes, Branch, Backlog and Worklog (each shows only if switched on).
+- Body with 8px margin and 8px between parts: the main stack (`main-stack`) and, on the right, the 325px `panel` (min 280, max 900).
+- Status row, 28px: `hide-names` on the left and, on the right, 104px of `worklog` with `part: "status"`.
 
-**Pilha principal**, uma tela por vez, todas com raio 10 e borda de 1px na cor `border` (cada mod desenha a sua):
-- `main`: os terminais da aba ativa (`{ "tab": "active" }`), cabeçalho de painel de 30px (`pane-names`), borda 1px `border`, foco 1px `#d97757`.
-- `home`: o céu pontilhado, desenhado pelo próprio mod (`halftone-blue-soft.png` no escuro, `halftone-light.png` no claro), cortado como "cover" e preso no canto de baixo à direita; título grande "No que vamos trabalhar?", caixa de texto que cresce até 600px e depois rola, escolha de agente/conta, pasta e space, botão redondo azul de enviar; no canto superior direito o botão "Configurações".
-- `history`: histórico de conversas.
-- `dashboard`: um cartão por conta com os limites de 5 horas e da semana (a barra da semana tem uma linha de ritmo parelho e, abaixo, a previsão: "vai durar" ou quando acaba); a seção "Onde foi o uso" com o total de tokens, as barras por dia e as listas de projetos e modelos (7, 30 ou 90 dias); depois estatísticas, calendário e pull requests.
-- `bluesky`: a tela de configurações (abaixo).
+**Main stack**, one screen at a time, all with radius 10 and a 1px `border` outline (each mod draws its own):
+- `main`: the active tab's terminals (`{ "tab": "active" }`), 30px pane header (`pane-names`), 1px `border`, focus 1px `#d97757`.
+- `home`: the dotted sky, drawn by the mod itself (`halftone-blue-soft.png` in dark, `halftone-light.png` in light), cropped "cover" and pinned bottom-right; a large title "What are we working on?", a text box that grows up to 600px and then scrolls, agent/account, folder and space pickers, a round blue send button; a "Settings" button at the top right.
+- `history`: conversation history.
+- `dashboard`: one card per account with the 5-hour and weekly limits (the week bar has an even-pace marker and, below it, the forecast: "it will last" or when it runs out); a "Where the usage went" section with total tokens, per-day bars and project and model lists (7, 30 or 90 days); then stats, a calendar and pull requests.
+- `bluesky`: the settings screen (below).
 
-**Painel direito** (`panel-body`, ativo `worklog`): `files` (de fábrica), `changes` (`changes-plus`), `branch`, `esteira` (Backlog) e `worklog`.
+**Right panel** (`panel-body`, active `worklog`): `files` (factory), `changes` (`changes-plus`), `branch`, `esteira` (Backlog) and `worklog`.
 
-**Tipografia e cor:** `accent` `#266ff7`, texto `#f2f2f2`, apagado `#a49d9a`, superfícies `#0e0e0e`/`#121212`/`#1a1a1a`. Rótulos de seção em caixa alta, 10.5px, `dim`. Botões em pílula (raio total), 28px de altura.
+**Type and color:** `accent` `#266ff7`; in dark, text `#f2f2f2`, muted `#a49d9a`, surfaces `#0e0e0e`/`#121212`/`#1a1a1a`. Section labels uppercase, 10.5px, `dim`. Pill buttons (full radius), 28px high.
 
 ## How it behaves
 
-**Status dos agentes** (cores do tema): `working` `#d8b64a`, ponto que pulsa (opacidade 0.35 a 1, período 1300ms); `blocked` `#e2695a`; `done` `#8fd18f`; `idle` `#8a8380`. `blocked` e `done` contam como "precisa de você": o item Agents mostra "N need attention" na cor `accent`; com agentes trabalhando mostra "Agents · N working".
+**Agent status** (theme colors): `working` `#d8b64a`, a dot that pulses (opacity 0.35 to 1, 1300ms period); `blocked` `#e2695a`; `done` `#8fd18f`; `idle` `#8a8380`. `blocked` and `done` count as "needs you": the Agents item shows "N need attention" in `accent`; with agents working it shows "Agents · N working".
 
-**Cliques e teclas:**
-- Home, Dashboard, Histórico e o botão "Configurações" da Home trocam a pilha principal (`layout.select`, `stack: "main-stack"`, `child`: `home`, `dashboard`, `history`, `bluesky`, `main`).
-- `cmd-shift-o` abre a Home e `cmd-shift-j` volta ao terminal (seção `layout:blue-sky` de `keys.json`).
-- Os botões da barra de abas escolhem o painel direito (`panel-body`).
-- Na Home, Enter envia e Shift+Enter quebra a linha. A aba criada não recebe nome: ela segue o título que o agente dá à conversa.
-- A tela **Configurações** (`blue-sky`): Verificação (Git, Python, `gh`, Claude Code, com comando para copiar), Geral (provedor, pasta dos projetos), Contas do Claude, Resumo do dia (escolha do modelo; o padrão é o mais leve do Claude ou do Antigravity), O que mostrar (liga/desliga Dashboard, Histórico, Changes, Branch, Backlog, Worklog, valem na hora) e Aparência (ocultar nomes). Barra fixa Salvar/Descartar quando há mudança; nada é gravado antes.
-- **Assistente de boas-vindas** (`setup`, bloco flutuante): abre sozinho 1,5s depois de iniciar enquanto `shared("setup.done")` não for `true`. Boas-vindas com o degradê, depois Sua máquina, Projetos, Contas e O que ligar (com uma foto de cada ferramenta). Só grava em Concluir. Reabre por `setup.open`, pela paleta ("Configurar Herdr: assistente inicial") ou pelo botão Assistente inicial nas Configurações. Pedir de novo troca a janela, não empilha.
+**Clicks and keys:**
+- Home, Dashboard, History and the Home "Settings" button switch the main stack (`layout.select`, `stack: "main-stack"`, `child`: `home`, `dashboard`, `history`, `bluesky`, `main`).
+- `cmd-shift-o` opens Home and `cmd-shift-j` returns to the terminal (the `layout:blue-sky` section of `keys.json`).
+- The tab-bar buttons choose the right panel (`panel-body`).
+- On Home, Enter sends and Shift+Enter adds a line. The tab it creates is left unnamed: it follows the title the agent gives the conversation.
+- The **Settings** screen (`blue-sky`): Checks (Git, Python, `gh`, Claude Code, with a command to copy), General (provider, projects folder), Claude accounts, Day summary (model choice; the default is the lightest of Claude or Antigravity), What to show (switch Dashboard, History, Changes, Branch, Backlog, Worklog on and off, applied at once) and Appearance (language, hide names). A Save/Discard bar is pinned while there are changes; nothing is written before.
+- **Language:** English by default; Portuguese through `shared("bluesky.lang")`, set from Settings → Appearance → Language or the welcome screen. Every mod reads it through its own small `i18n.js` (English strings in the code, a Portuguese table beside them). It applies at once, and also sets the language of the generated day summary.
+- **Welcome assistant** (`setup`, floating block): opens by itself 1.5s after start while `shared("setup.done")` is not `true`. A welcome with the gradient, then Your machine, Projects, Accounts and What to turn on (with a picture of each tool). It only writes on Finish. It reopens with `setup.open`, from the palette ("Configure Herdr: setup assistant") or from the Setup assistant button in Settings. Asking again swaps the window rather than stacking.
 
 ## Built from
 
-Árvore do layout (`layouts/blue-sky.json`): `row root` → `column sidebar` (`brand`, `factory-nav`, `column sidebar-lists` com `spaces`, `sidebar-footer`) e `column work` (`tabs`, `row work-body` com `stack main-stack` e `column panel` com `stack panel-body`, `row status-row`). Flutuantes na borda de baixo, alinhados ao fim: `better-alerts` e `setup`. Raiz: `theme: { light: "blue-sky-light", dark: "blue-sky" }`, `toast: "toast-names"`, `preview: "layouts/blue-sky.svg"`.
+Layout tree (`layouts/blue-sky.json`): `row root` → `column sidebar` (`brand`, `factory-nav`, `column sidebar-lists` with `spaces`, `sidebar-footer`) and `column work` (`tabs`, `row work-body` with `stack main-stack` and `column panel` with `stack panel-body`, `row status-row`). Floating at the bottom edge, end-aligned: `better-alerts` and `setup`. Root: `theme: { light: "blue-sky-light", dark: "blue-sky" }`, `toast: "toast-names"`, `preview: "layouts/blue-sky.svg"`.
 
-**Mods deste pacote** (`mods/`, todos `place: "none"`): `factory-sidebar`, `factory-home`, `factory-history`, `factory-dashboard`, `factory-agents`, `factory-folders`, `blue-sky`, `setup`, `spaces-sidebar`, `tabs-names`, `pane-names`, `hide-names`, `changes-plus`, `branch`, `esteira`, `worklog`, `agent-control`, `better-alerts`, `toast-names`.
+**Mods in this pack** (`mods/`, all `place: "none"`): `factory-sidebar`, `factory-home`, `factory-history`, `factory-dashboard`, `factory-agents`, `factory-folders`, `blue-sky`, `setup`, `spaces-sidebar`, `tabs-names`, `pane-names`, `hide-names`, `changes-plus`, `branch`, `esteira`, `worklog`, `agent-control`, `better-alerts`, `toast-names`.
 
-**De fábrica do Herdr, usados e não incluídos:** `files`, `workspace-chrome`.
+**Herdr factory mods, used and not included:** `files`, `workspace-chrome`.
 
-**Estado compartilhado** (`shared`): `bluesky.features` (o que foi escondido), `names.hidden`, `setup.done`, `setup.projectsRoot`, `setup.github`, `factory.agent`. **Configuração:** `template.config.json` na pasta do Herdr (provedor, pasta dos projetos, contas, modelo do resumo). Cada mod que a lê tem um `config.js` com ela, e `mods/blue-sky/apply.py` regrava os dois.
+**Shared state** (`shared`): `bluesky.features` (what was hidden), `bluesky.lang`, `names.hidden`, `setup.done`, `setup.projectsRoot`, `setup.github`, `factory.agent`. **Configuration:** `template.config.json` in the Herdr folder (provider, projects folder, accounts, summary model). Each mod that reads it has a `config.js` copy, and `mods/blue-sky/apply.py` rewrites both.
 
-**Funções e comandos do `herdr` usados:** `shared`/`setShared`, `openOverlay`/`closeOverlay`, `nextCommand`, `run` (`layout.select`, `pane.split`, `space.new`, `tab.new`), `pickFolder`, `notify`, `exec`, `readTextFile`, `appHome`, `theme`, `spaces()`, `tabs()`, `agents()`, `panes()`.
+**`herdr` functions and commands used:** `shared`/`setShared`, `openOverlay`/`closeOverlay`, `nextCommand`, `run` (`layout.select`, `pane.split`, `space.new`, `tab.new`), `pickFolder`, `notify`, `exec`, `readTextFile`, `appHome`, `theme`, `spaces()`, `tabs()`, `agents()`, `panes()`.
 
-**Programas que rodam (`exec`):** `git`, `gh`, `glab`, `python3`, `hc`, `claude`, `agy`, `curl`, `sh`, `open`, `osascript`, `xdg-mime`, `gdbus`, `test`, `find`, `env`, `ddev`. Rede: `curl` na API do Bitbucket (só quando o provedor é Bitbucket) e o que `gh`/`glab` fazem. Leem fora da própria pasta: as pastas `~/.claude*` das contas do Claude Code, a pasta dos projetos escolhida e os dados do Worklog. Escrevem fora da própria pasta: `template.config.json` e os `config.js` dos outros mods (só quando você aperta Salvar ou Concluir, sempre com `.bak`).
+**Programs that run (`exec`):** `git`, `gh`, `glab`, `python3`, `hc`, `claude`, `agy`, `curl`, `sh`, `open`, `osascript`, `xdg-mime`, `gdbus`, `test`, `find`, `env`, `ddev`. Network: `curl` against the Bitbucket API (only when the provider is Bitbucket) and whatever `gh`/`glab` do. Reads outside its own folder: the Claude Code account folders `~/.claude*`, the chosen projects folder and the Worklog data. Writes outside its own folder: `template.config.json` and the other mods' `config.js` (only when you press Save or Finish, always with a `.bak`).
 
-**Arte:** `mods/factory-home/halftone-blue-soft.png` (escuro) e `halftone-light.png` (claro), 2400x1400, degradê pontilhado azul forte no canto inferior direito, ícones SVG dentro de cada mod e `layouts/blue-sky.svg` para o seletor de layouts. A imagem das boas-vindas é um recorte 1400x1080 do mesmo degradê, `mods/setup/img/ceu.png`.
+**Art:** `mods/factory-home/halftone-blue-soft.png` (dark) and `halftone-light.png` (light), 2400x1400, a dotted blue gradient strong at the bottom-right corner; SVG icons inside each mod and `layouts/blue-sky.svg` for the layout picker. The welcome picture is a 1400x1080 crop of the same gradient, `mods/setup/img/ceu.png`.
 
 ## Watch out
 
-- Copie também `themes/blue-sky.json` e `themes/blue-sky-light.json`: o layout aponta para eles e sem os arquivos as cores caem no padrão.
-- Os mods de fábrica `files` e `workspace-chrome` precisam existir no Herdr (existem desde a 0.1.x). Não os sobrescreva.
-- Um mod só importa da própria pasta. Por isso `provider.js`, `accounts.js`, `alias.js` e `models.js` aparecem repetidos em vários mods; deixe as cópias iguais.
-- O perfil sem GitHub/GitLab/Bitbucket esconde Backlog e o cartão do PR; Python 3 é necessário para Dashboard, Histórico e Configurações.
-- Faça `herdr-app check` em cada mod; o `check` não pega o que só aparece depois (listas, estados assíncronos), então abra as cinco telas.
-- A caixa da Home só cresce se tiver `set_auto_grow` e `max_h(600)`; altura fixa impede o crescimento.
-- Pedir ao agente um limite de tamanho de layout (`options`) não é usado aqui: o layout não tem opções, o que se liga e desliga fica na tela Configurações.
-- Só macOS foi testado. Windows, Linux, GitLab e Bitbucket não.
-- O nome "Blue Sky" lembra a rede social Bluesky; é só o nome deste layout.
+- Copy `themes/blue-sky.json` and `themes/blue-sky-light.json` too: the layout points at them, and without the files the colors fall back to the default.
+- The factory mods `files` and `workspace-chrome` must exist in Herdr (they have since 0.1.x). Do not overwrite them.
+- A mod only imports from its own folder. That is why `provider.js`, `accounts.js`, `alias.js`, `models.js` and `i18n.js` appear repeated in several mods; keep the copies identical (the `i18n.js` tables differ per mod, by design).
+- Without a GitHub/GitLab/Bitbucket provider, Backlog and the PR card are hidden; Python 3 is needed for Dashboard, History and Settings.
+- Run `herdr-app check` on every mod; `check` does not catch what only appears later (lists, async states), so open all five screens.
+- The Home box only grows with `set_auto_grow` and `max_h(600)`; a fixed height stops it growing.
+- The layout has no `options`: what is switched on and off lives on the Settings screen.
+- Only macOS was tested. Windows, Linux, GitLab and Bitbucket were not.
+- The name "Blue Sky" recalls the social network Bluesky; it is only this layout's name.
 
 ## Done when
 
-1. `herdr-app check mods/<nome>` passa para cada um dos 19 mods, e `layouts/blue-sky.json` não gera `layout.error`.
-2. Com `appearance` `light` e depois `dark`, o layout usa `blue-sky-light` e `blue-sky`, e a Home troca de imagem. `layout.switch {name: "blue-sky"}` mostra a coluna esquerda de 331px, a barra de abas de 42px e a linha de status de 28px.
-3. `layout.select` com `child` igual a `home`, `history`, `dashboard`, `bluesky` e `main` mostra cada tela da pilha.
-4. Digitar vários parágrafos na Home faz a caixa crescer até 600px e depois rolar por dentro; Shift+Enter quebra a linha e Enter envia.
-5. Com `setup.done` falso, o assistente abre sozinho; `setup.open` três vezes seguidas deixa uma janela só; Concluir grava `setup.done` e fecha.
-6. Em Configurações, desligar Branch faz o botão Branch sumir da barra de abas na hora.
-7. Salvar mudando a pasta dos projetos atualiza `template.config.json` (com `.bak`) e os `config.js`; um `template.config.json` quebrado não é sobrescrito.
-8. No Dashboard, com conversas do Claude em `~/.claude/projects`, "Onde foi o uso" soma tokens por projeto e modelo e a comparação com o período anterior só aparece quando há histórico desde o começo dele.
-9. Um agente em `working` mostra o ponto amarelo pulsando, e um em `blocked` ou `done` faz o Agents mostrar "N need attention".
+1. `herdr-app check mods/<name>` passes for each of the 19 mods, and `layouts/blue-sky.json` raises no `layout.error`.
+2. With `appearance` set to `light` and then `dark`, the layout uses `blue-sky-light` and `blue-sky`, and the Home swaps its image. `layout.switch {name: "blue-sky"}` shows the 331px left column, the 42px tab bar and the 28px status row.
+3. `layout.select` with `child` set to `home`, `history`, `dashboard`, `bluesky` and `main` shows each screen of the stack.
+4. Typing several paragraphs on Home grows the box up to 600px and then scrolls inside it; Shift+Enter adds a line and Enter sends.
+5. With `setup.done` false, the assistant opens by itself; `setup.open` three times in a row leaves one window; Finish writes `setup.done` and closes it.
+6. In Settings, switching Branch off makes the Branch button disappear from the tab bar at once.
+7. Saving with a changed projects folder updates `template.config.json` (with a `.bak`) and the `config.js` files; a broken `template.config.json` is not overwritten.
+8. On the Dashboard, with Claude conversations in `~/.claude/projects`, "Where the usage went" adds up tokens per project and model, and the comparison with the previous period only shows when there is history from the start of it.
+9. An agent in `working` shows the pulsing yellow dot, and one in `blocked` or `done` makes Agents show "N need attention".
+10. Setting `shared("bluesky.lang")` to `pt` (Settings → Appearance → Language) turns every label into Portuguese at once, and back to `en` restores English.
