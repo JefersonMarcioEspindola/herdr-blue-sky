@@ -1,32 +1,33 @@
 <h1 align="center">Herdr Blue Sky</h1>
 
-<p align="center"><b>Seus agentes de código, com painel de controle.</b><br>
-Um pacote pronto para o <a href="https://herdr.dev">Herdr</a>: Home, Dashboard, histórico, diff, grafo de commits, backlog e diário do que os agentes fizeram.</p>
+<p align="center"><b>Your coding agents, with a control panel.</b><br>
+A ready-made pack for <a href="https://herdr.dev">Herdr</a>: a home screen, a usage dashboard, session history, diff review, a commit graph, a backlog and a daily worklog of what your agents did.</p>
 
 <p align="center">
-  <a href="https://github.com/JefersonMarcioEspindola/herdr-blue-sky/releases/latest"><img src="https://img.shields.io/github/v/release/JefersonMarcioEspindola/herdr-blue-sky?label=vers%C3%A3o&color=266ff7" alt="Versão"></a>
-  <img src="https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Apache--2.0-266ff7" alt="Licença">
-  <img src="https://img.shields.io/badge/testado%20em-macOS-266ff7" alt="Testado em macOS">
+  <a href="https://github.com/JefersonMarcioEspindola/herdr-blue-sky/releases/latest"><img src="https://img.shields.io/github/v/release/JefersonMarcioEspindola/herdr-blue-sky?label=version&color=266ff7" alt="Version"></a>
+  <img src="https://img.shields.io/badge/license-MIT%20%2B%20Apache--2.0-266ff7" alt="License">
+  <img src="https://img.shields.io/badge/tested%20on-macOS-266ff7" alt="Tested on macOS">
+  <img src="https://img.shields.io/badge/language-English%20%7C%20Portugu%C3%AAs-266ff7" alt="English and Portuguese">
 </p>
 
-<p align="center"><img src="docs/home.png" alt="Home do Blue Sky com a caixa de prompt e o Worklog ao lado"></p>
+<p align="center"><a href="README.pt-BR.md">Português</a> · <b>English</b></p>
 
-> **English:** a ready-made pack for the [Herdr](https://herdr.dev) desktop app: home screen, usage dashboard, session history, diff review, commit graph, backlog and a daily worklog of what your coding agents did. The interface and docs are mostly in Portuguese.
+<p align="center"><img src="docs/preview-loja.png" alt="Blue Sky: Dashboard, History, Changes, Branch, Backlog and Worklog, in dark and light themes"></p>
 
-## Por que usar
+## Why
 
-Quem roda vários agentes ao mesmo tempo perde o fio: o que cada um mudou, quanto falta do limite, qual conversa era qual. O Blue Sky junta essas respostas na própria janela do Herdr.
+When you run several agents at once you lose the thread: what each one changed, how much of the limit is left, which conversation was which. Blue Sky puts those answers inside the Herdr window.
 
-| Você quer saber | Onde olhar |
+| You want to know | Look at |
 | --- | --- |
-| O que o agente mudou no código | **Changes** |
-| Como está a branch e o pull request | **Branch** |
-| O que está na fila e em andamento | **Backlog** |
-| O que foi feito hoje | **Worklog** |
-| Quanto falta do limite de cada conta | **Dashboard** |
-| Onde parou aquela conversa | **Histórico** |
+| What the agent changed in the code | **Changes** |
+| How the branch and its pull request are doing | **Branch** |
+| What is queued and in progress | **Backlog** |
+| What got done today | **Worklog** |
+| How much of each account's limit is left | **Dashboard** |
+| Where that conversation stopped | **History** |
 
-## Instalar em 3 passos
+## Install
 
 ```sh
 git clone https://github.com/JefersonMarcioEspindola/herdr-blue-sky
@@ -34,130 +35,128 @@ cd herdr-blue-sky
 ./install.sh --perfil completo
 ```
 
-Depois **reinicie o Herdr** e escolha o layout `blue-sky`. O assistente de boas-vindas abre sozinho.
+Restart Herdr and pick the `blue-sky` layout. The welcome assistant opens by itself.
 
-## Primeiro uso
-
-![Boas-vindas ao Blue Sky](docs/setup.png)
-
-Em menos de um minuto, e tudo pode ser pulado:
-
-1. **Sua máquina**: confere Git, Python, login do `gh` e o agente instalado, com o comando para o que faltar.
-2. **Projetos**: a pasta onde eles ficam e onde estão suas issues e pull requests.
-3. **Contas**: acha suas contas do Claude Code para você nomear.
-4. **O que ligar**: cada ferramenta com foto e um botão de liga e desliga.
-
-![Escolhendo o que ligar](docs/setup-ligar.png)
-
-Nada é gravado antes de **Concluir**. Para refazer: Home → **Configurações** → **Assistente inicial**. No perfil `essencial` são só os dois primeiros passos.
-
-Sem `git`, use **Code → Download ZIP**. No Windows e para outras opções, veja [INSTALAR](docs/INSTALAR.md).
+No `git`? Use **Code → Download ZIP**. Windows and other options: [INSTALAR](docs/INSTALAR.md) (Portuguese).
 
 | | `essencial` | `completo` |
 | --- | --- | --- |
-| Painéis, Changes, assistente inicial, notificações | sim | sim |
-| Home, Dashboard, Histórico, Backlog, Worklog, Configurações | não | sim |
-| Layout pronto | `main` | `blue-sky` |
-| Precisa de | `git` | Python 3 e `gh`, `glab` ou app password do Bitbucket |
+| Panels, Changes, setup assistant, notifications | yes | yes |
+| Home, Dashboard, History, Backlog, Worklog, Settings | no | yes |
+| Ready-made layout | `main` | `blue-sky` |
+| Needs | `git` | Python 3, and `gh`, `glab` or a Bitbucket app password |
 
-## Conheça
+## First run
+
+![Welcome to Blue Sky](docs/setup.png)
+
+Under a minute, and every step can be skipped:
+
+1. **Your machine**: checks Git, Python, the `gh` login and an installed agent, and gives the command for whatever is missing.
+2. **Projects**: where they live, and where your issues and pull requests are.
+3. **Accounts**: finds your Claude Code accounts so you can name them.
+4. **What to turn on**: every tool with a screenshot and an on/off switch.
+
+Nothing is written until **Finish**. To redo it: Home → **Settings** → **Setup assistant**. The `essencial` profile only has the first two steps.
+
+## Tour
 
 ### Home
 
-Descreva a tarefa, escolha agente, conta, pasta e Space. **Enter** envia, **Shift+Enter** quebra a linha, e a caixa cresce com o texto. A aba recebe o título que o próprio agente dá à conversa.
+Describe the task, pick the agent, account, folder and Space. **Enter** sends, **Shift+Enter** adds a line, and the box grows with the text. The tab takes the title the agent gives the conversation.
 
-### Barra lateral
+### Dashboard
+
+The 5-hour and weekly limit of each Claude Code account, **with a forecast of whether it will last until it resets**; where the tokens went (by project, model and day); and what you did on your provider: days worked and pull requests.
+
+![Dashboard](docs/dashboard.png)
+
+### History
+
+Claude Code conversations from all your accounts. One click resumes one.
+
+![History](docs/historico.png)
+
+### Sidebar tools
 
 | Changes | Branch | Backlog | Worklog |
 | :---: | :---: | :---: | :---: |
 | ![Changes](docs/changes.png) | ![Branch](docs/branch.png) | ![Backlog](docs/backlog.png) | ![Worklog](docs/worklog.png) |
 
-- **Changes:** arquivos por pasta, diff com quebra de linha, filtro, marca de "visto" e copiar caminho.
-- **Branch:** grafo de commits e o cartão do pull request.
-- **Backlog:** issues e pull requests em andamento, em revisão, na fila e entregues.
-- **Worklog:** o que os agentes fizeram em cada dia, com um resumo gerado quando você pede.
+- **Changes:** files by folder, diff with line wrap, filter, a "seen" mark and copy path.
+- **Branch:** the commit graph and the pull request card.
+- **Backlog:** issues and pull requests in progress, in review, queued and delivered.
+- **Worklog:** what the agents did each day, with a summary generated when you ask for it.
 
-### Idioma
+### Light and dark
 
-O painel vem em inglês e tem português. Troque em Blue Sky > Appearance > Language (ou nas boas-vindas do assistente); vale na hora e vale também para o resumo do dia.
+Blue Sky ships as a pair, **Blue Sky** (dark) and **Blue Sky Light**. The layout follows your system appearance; to pin one, use Herdr's theme picker or set `"appearance"` in `settings.json`. The Home sky changes with the theme.
 
-### Tema claro e escuro
+![Blue Sky in the light theme](docs/home-claro.png)
 
-O Blue Sky vem em dois temas, **Blue Sky** (escuro) e **Blue Sky Light** (claro). O layout segue o modo do seu sistema; para fixar um deles, use o seletor de tema do Herdr em Settings > Look ou `"appearance"` no `settings.json`.
+### English and Portuguese
 
-![Blue Sky no tema claro](docs/home-claro.png)
+The whole panel is in English, with Portuguese one switch away: Settings → Appearance → **Language**, or the corner of the welcome screen. It applies instantly, including the language of the day summary.
 
-### Dashboard
+## Settings
 
-Limite de 5 horas e da semana de cada conta do Claude Code, **com a previsão de se ele vai durar até renovar**, para onde foram os tokens (por projeto, modelo e dia) e o que você fez no provedor: dias trabalhados e pull requests.
+On Home, the **Settings** button at the top right. No file editing and no reinstall.
 
-![Dashboard](docs/dashboard.png)
+![Settings](docs/configuracoes.png)
 
-### Histórico
-
-Conversas do Claude Code de todas as suas contas. Um clique retoma.
-
-![Histórico](docs/historico.png)
-
-## Configurações
-
-Na Home, botão **Configurações** no canto superior direito. Não precisa editar arquivo nem reinstalar.
-
-![Tela de configurações](docs/configuracoes.png)
-
-| Seção | O que dá para fazer |
+| Section | What you can do |
 | --- | --- |
-| **Verificação** | Ver se Git, Python, GitHub CLI e Claude Code estão prontos, e copiar o comando do que falta |
-| **Geral** | Provedor (GitHub, GitLab, Bitbucket ou nenhum), pasta dos projetos e a etiqueta de "em andamento" |
-| **Contas do Claude** | Dar nome às contas e adicionar as pastas `~/.claude-*` que ele encontrar |
-| **Resumo do dia** | Automático (o modelo mais leve que você tiver), qualquer modelo do Claude Code ou do Antigravity, ou desligado |
-| **O que mostrar** | Ligar e desligar Dashboard, Histórico, Changes, Branch, Backlog e Worklog |
-| **Aparência** | Ocultar nomes reais para gravar a tela |
+| **Checks** | See whether Git, Python, GitHub CLI and Claude Code are ready, and copy the command for what is missing |
+| **General** | Provider (GitHub, GitLab, Bitbucket or none), projects folder and the "in progress" label |
+| **Claude accounts** | Name your accounts and add the `~/.claude-*` folders it finds |
+| **Day summary** | Automatic (the lightest model you have), any Claude Code or Antigravity model, or off |
+| **What to show** | Switch Dashboard, History, Changes, Branch, Backlog and Worklog on and off |
+| **Appearance** | Language, and hiding real names to record your screen |
 
-As chaves de **O que mostrar** e **Ocultar nomes** valem na hora. O restante vale ao clicar em **Salvar**. Tudo fica em `template.config.json`, que também pode ser editado à mão ([PERSONALIZAR](docs/PERSONALIZAR.md)).
+**What to show**, **Language** and **Hide names** apply immediately; the rest applies when you press **Save**. It all lives in `template.config.json`, which you can also edit by hand ([PERSONALIZAR](docs/PERSONALIZAR.md), Portuguese).
 
-## Privacidade
+## Privacy
 
-- O Blue Sky não tem servidor próprio nem coleta dados.
-- O Dashboard, o Backlog e a Branch consultam o seu provedor com o login que você já fez.
-- A seção "Onde foi o uso" do Dashboard lê as conversas do Claude Code só para somar tokens. O texto delas não é guardado nem enviado a lugar nenhum.
-- O **resumo do dia** só roda quando você clica, e envia os registros daquele dia ao modelo escolhido (Anthropic ou Google).
-- As imagens deste repositório usam dados de demonstração.
+- Blue Sky has no server of its own and collects no data.
+- The Dashboard, Backlog and Branch query your provider with the login you already have.
+- "Where the usage went" reads your Claude Code conversations only to add up tokens. Their text is never stored or sent anywhere.
+- The **day summary** only runs when you click it, and sends that day's records to the model you chose (Anthropic or Google).
+- Every image in this repository uses demo data.
 
-## Compatibilidade
+## Compatibility
 
-| Ambiente | Situação |
+| Environment | Status |
 | --- | --- |
-| macOS com GitHub | Testado |
-| GitLab e Bitbucket | Escrito pela documentação, **ainda não testado** com conta real ([detalhes](docs/PROVEDORES.md#o-dashboard-em-cada-provedor)) |
-| Linux | Deve funcionar, não foi testado |
-| Windows | Só o perfil `essencial`. O `install.ps1` ainda não rodou em uma máquina Windows |
-| Resumo pelo Antigravity | Testado no macOS pela linha de comando |
+| macOS with GitHub | Tested |
+| GitLab and Bitbucket | Written from the docs, **not yet tested** with a real account ([details](docs/PROVEDORES.md#o-dashboard-em-cada-provedor)) |
+| Linux | Should work, not tested |
+| Windows | `essencial` profile only. `install.ps1` has not run on a Windows machine yet |
+| Summary through Antigravity | Tested on macOS from the command line |
 
-Algo falhou? [Abra uma issue](https://github.com/JefersonMarcioEspindola/herdr-blue-sky/issues).
+Something broke? [Open an issue](https://github.com/JefersonMarcioEspindola/herdr-blue-sky/issues).
 
-## Layouts incluídos
+## Included layouts
 
-| Layout | Para quem |
+| Layout | For |
 | --- | --- |
-| `blue-sky` | Tudo o que está nesta página |
-| `main` | O padrão do Herdr |
-| `main-names` | O `main` com apelidos, para gravar a tela |
-| `terminals` | Barra superior com Spaces e abas |
-| `win98` | Brincadeira com visual Windows 98 |
+| `blue-sky` | Everything on this page |
+| `main` | Herdr's default |
+| `main-names` | `main` with aliases, for recording your screen |
+| `terminals` | Top bar with Spaces and tabs |
+| `win98` | A Windows 98 joke |
 
-Troque com `herdr-app do layout.switch --name NOME`.
+Switch with `herdr-app do layout.switch --name NAME`.
 
-## Versões
+## Versions
 
-O número da versão aparece na tela de Configurações. O que mudou em cada uma está no [CHANGELOG](CHANGELOG.md). Para atualizar: `git pull` e rode o instalador de novo; o que existia vai para `backups/` e a sua configuração fica.
+The version number is on the Settings screen. What changed in each one is in the [CHANGELOG](CHANGELOG.md) (Portuguese). To update: `git pull` and run the installer again; what existed goes to `backups/` and your configuration stays.
 
-## Guias
+## Guides
 
-[Instalar](docs/INSTALAR.md) · [Personalizar](docs/PERSONALIZAR.md) · [Provedores](docs/PROVEDORES.md) · [Mods](docs/MODS.md) · [Dashboard](docs/DASHBOARD.md) · [Fazer o seu](docs/FORK.md) · [Contribuir](CONTRIBUTING.md) · [Guia da esteira para agentes](esteira-guia.md)
+[Install](docs/INSTALAR.md) · [Customize](docs/PERSONALIZAR.md) · [Providers](docs/PROVEDORES.md) · [Mods](docs/MODS.md) · [Dashboard](docs/DASHBOARD.md) · [Make your own](docs/FORK.md) · [Contribute](CONTRIBUTING.md) · [Agent queue guide](esteira-guia.md). The guides are in Portuguese for now.
 
-## Licença e créditos
+## License and credits
 
-Código próprio sob [MIT](LICENSE). Parte dos mods deriva dos mods do Herdr e de [munza/herdr-mods](https://github.com/munza/herdr-mods), sob [Apache-2.0](LICENSE-Apache-2.0): veja [NOTICE](NOTICE). Os ícones em `icons/` trazem as licenças na própria pasta. A previsão da semana e a visão de uso por projeto do Dashboard se inspiram no Agent Usage do [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (Stefano Ginella, Apache-2.0); o código é próprio, escrito do zero.
+Own code under [MIT](LICENSE). Part of the mods derives from Herdr's own mods and from [munza/herdr-mods](https://github.com/munza/herdr-mods), under [Apache-2.0](LICENSE-Apache-2.0): see [NOTICE](NOTICE). The icons in `icons/` carry their licenses in their own folder. The week forecast and the per-project usage view in the Dashboard are inspired by Agent Usage from [herdr-powertools](https://github.com/stefanoginella/herdr-powertools) (Stefano Ginella, Apache-2.0); the code is original, written from scratch.
 
-Projeto independente, sem vínculo oficial com o Herdr, a Anthropic ou o Google.
+An independent project, with no official link to Herdr, Anthropic or Google.
