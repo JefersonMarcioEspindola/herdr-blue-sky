@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "title": "Configurar Herdr",
+  "palette": [
+    {
+      "title": "Configurar Herdr: assistente inicial",
+      "command": "setup.open",
+      "group": "View",
+      "words": "setup configurar config projetos pasta github inicio primeira vez"
+    }
+  ]
+}

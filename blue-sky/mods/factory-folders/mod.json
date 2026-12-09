@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "Pastas da Mesa",
+  "overlay": {
+    "kind": "popup",
+    "width": 300,
+    "height": 360
+  }
+}

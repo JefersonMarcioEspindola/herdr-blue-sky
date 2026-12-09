@@ -1,0 +1,370 @@
+// The home screen: the mark, the question, and a composer that starts a
+// session. Enter in the box starts it; the pill picks the agent, the chip
+// picks the folder, and both fall back to the workstream's own.
+
+import { View, div, svg, image } from "gpui-kit";
+import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
+import { checking, run, layout, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec } from "herdr";
+import * as accounts from "./accounts.js";
+import * as alias from "./alias.js";
+import config from "./config.js";
+
+const I = (name) => `mods/workspace-chrome/${name}.svg`;
+
+// "My Projects" and "My-projects" are the same project.
+const same = (a) => String(a ?? "").trim().toLowerCase().replace(/[\s_]+/g, "-");
+const baseName = (path) => String(path ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
+
+// The Space a folder belongs to: one whose own folder holds it, else one named like a folder on
+// its path, nearest first (Desktop/Acme/Acme-web is the Acme Space's).
+function spaceFor(folder) {
+  if (!folder) return null;
+  const h = home();
+  const list = spaces().filter((s) => !s.machine);
+  const owner = list.filter((s) => s.folder && s.folder !== h && (folder === s.folder || folder.startsWith(`${s.folder}/`)))
+    .sort((a, b) => b.folder.length - a.folder.length)[0];
+  if (owner) return owner;
+  const path = folder.startsWith(`${h}/`) ? folder.slice(h.length + 1) : folder;
+  const parts = path.split("/").filter(Boolean).reverse();
+  // Exactly the Space's name first; else a folder that starts with it (acme-app, acme site).
+  for (const fits of [(part, name) => part === name, (part, name) => part.startsWith(`${name}-`)]) {
+    for (const part of parts) {
+      const named = list.find((s) => fits(same(part), same(s.name)));
+      if (named) return named;
+    }
+  }
+  return null;
+}
+
+// A picture for a Space, by its name (files in ~/.config/herdr-app/space-icons/), as the sidebar does.
+// Ícones dos Spaces: `spaceIcons` em template.config.json, por nome do Space (minúsculas) ->
+// "arquivo" em space-icons/ ou { file, bg } (bg = fundo, para logos escuros).
+const ICON_CFG = config.spaceIcons ?? {};
+const SPACE_ICONS = Object.fromEntries(Object.entries(ICON_CFG).map(([k, v]) => [k.trim().toLowerCase(), typeof v === "string" ? v : v.file]));
+const SPACE_ICON_BG = Object.fromEntries(Object.entries(ICON_CFG).filter(([, v]) => v && typeof v === "object" && v.bg).map(([k, v]) => [k.trim().toLowerCase(), v.bg]));
+
+// The Space's picture; without one (or while names are hidden), its first letter; for a new Space, a "+".
+function logo(t, space, hidden) {
+  // Corners at 20% of the side. The image is rounded too: the box's own corners don't clip it.
+  const box = div().size(16).flex_none().rounded(3.2).overflow_hidden();
+  const key = String(space?.name ?? "").trim().toLowerCase();
+  const file = !hidden && SPACE_ICONS[key];
+  // A dark mark can ask for a ground (`bg` in spaceIcons).
+  if (file) return box.when(Boolean(SPACE_ICON_BG[key]), (el) => el.bg(SPACE_ICON_BG[key])).child(image(`space-icons/${file}.png`).size(16).rounded(3.2));
+  return box.bg(t.raised).flex().items_center().justify_center().text_size(10).font_semibold().text_color(t.foreground)
+    .child(!space ? "+" : hidden ? "•" : key.slice(0, 1).toUpperCase());
+}
+
+export default class FactoryHome extends View {
+  init(_props, cx) {
+    // Opened by itself as the Space picker: no composer there.
+    if (props()?.pick) return;
+    this.input = TextareaState.new({ placeholder: "Descreva uma tarefa ou faça uma pergunta", rows: 2 });
+    // Grows with the text up to about 600 px (28 lines), then scrolls inside.
+    this.input.set_auto_grow(2, 28);
+    this.input.set_soft_wrap(true);
+    // Enter or the button sends. Shift+Enter only breaks the line (the textarea has already added it).
+    this.input.on("submit", (e, cx) => { if (!e?.shift) this.submit(cx); });
+    if (checking()) return;
+    this.input.focus();
+    cx.spawn(async () => {
+      for (;;) {
+        const command = await nextCommand();
+        if (command === "focus") this.input.focus();
+        if (command === "browse") await this.browse();
+      }
+    });
+  }
+
+  loadAgents(target, cx) {
+    const request = { target, agents: null, failed: false };
+    this.agentRequest = request;
+    cx.spawn(async (cx) => {
+      try {
+        request.agents = (await knownAgents({ on: target || null })).filter((agent) => agent.installed);
+      } catch {
+        request.agents = [];
+        request.failed = true;
+      }
+      if (this.agentRequest === request) cx.notify();
+    });
+  }
+
+  // This mod's own icons.
+  m(name) {
+    return `mods/factory-home/${name}.svg`;
+  }
+
+  agent() {
+    const chosen = shared("factory.agent");
+    const list = this.agentRequest?.agents ?? [];
+    if (chosen === "Shell") return null;
+    return list.find((a) => a.name === chosen) ?? list[0] ?? null;
+  }
+
+  // "" is this computer, a name is another machine: the session starts where the space is.
+  target(space) {
+    return space?.machine ?? "";
+  }
+
+  // A pasta escolhida na lista fica até a sessão começar, em qualquer Space.
+  picked() {
+    return shared("factory.folder")?.path ?? null;
+  }
+
+  async browse() {
+    try {
+      const path = await pickFolder({ prompt: "Escolha a pasta da sessão" });
+      if (path) setShared("factory.folder", { path });
+    } catch { /* sem seletor: fica como estava */ }
+  }
+
+  machineState(target) {
+    return target ? (machines().find((machine) => machine.name === target)?.layout ?? "unavailable") : "ready";
+  }
+
+  // Só o Claude Code desta máquina troca de conta.
+  isClaude(agent, target) {
+    return !target && /(^|\/)claude$/.test(agent?.run?.[0] ?? "");
+  }
+
+  folderFor(space, target) {
+    // A folder of this computer that was moved, deleted or sent to the Trash is left out: a session
+    // must not start there. (A running program's folder follows it into the Trash.)
+    const here = (p) => (p && (target || (!this.gone?.has(p) && !p.includes("/.Trash/"))) ? p : null);
+    return (!target && here(this.picked())) || ((space?.machine ?? "") === target && (here(focused()?.cwd) || here(space?.folder)));
+  }
+
+  // Looks, at most every 10 s each, whether the folders the composer may use still exist; a chosen
+  // one that is gone is forgotten.
+  probe(space, cx) {
+    this.gone ??= new Set(); this.probed ??= new Map();
+    for (const path of [this.picked(), focused()?.cwd, space?.folder]) {
+      if (!path || Date.now() - (this.probed.get(path) ?? 0) < 10000) continue;
+      this.probed.set(path, Date.now());
+      cx.spawn(async (cx) => {
+        const r = await exec("test", ["-d", path]).catch(() => null);
+        if (!r) return;
+        if (r.code === 0) { if (this.gone.delete(path)) cx.notify(); return; }
+        this.gone.add(path);
+        if (this.picked() === path) setShared("factory.folder", null);
+        cx.notify();
+      });
+    }
+  }
+
+  // Em qual Space a sessão entra: o escolhido à mão (vale só para aquela pasta), senão o do projeto
+  // da pasta. Pasta escolhida sem Space correspondente vira um Space novo; sem escolha, o atual.
+  destination(space, target) {
+    if (target) return { space };
+    const folder = this.folderFor(space, target) || "";
+    const manual = shared("factory.space");
+    if (manual && manual.folder === folder) {
+      if (manual.fresh) return { space: null };
+      const chosen = spaces().find((s) => s.id === manual.id);
+      if (chosen) return { space: chosen };
+    }
+    const match = spaceFor(folder);
+    if (match) return { space: match };
+    return { space: this.picked() ? null : space };
+  }
+
+  // A lista de Spaces, aberta como popup deste mesmo mod. Um popup tem o tamanho do conteúdo, então
+  // a lista precisa de altura própria: só com um teto ela encolhe para nada.
+  spacePicker(t) {
+    const p = props() ?? {};
+    const hidden = shared("names.hidden") === true;
+    const row = (id, label, on, value, space) => h_flex()
+      .id(`dest-${id}`).h(31).px(9).gap(9).flex_none().items_center().rounded(7).cursor_pointer()
+      .text_color(t.foreground).when(on, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover))
+      .on_click(() => { setShared("factory.space", { ...value, folder: p.folder }); closeOverlay(p.overlay); })
+      .child(logo(t, space, hidden))
+      .child(div().flex_1().min_w(0).truncate().child(label));
+    const list = spaces().filter((s) => !s.machine);
+    return v_flex().min_h(0).w_full().p(5).bg(t.popover).text_size(12.8)
+      .child(div().px(9).pt(3).pb(4).flex_none().text_size(11).text_color(t.dim).child("Abrir no Space"))
+      .child(v_flex().id("dest-list").h(Math.min(248, list.length * 31)).overflow_y_scrollbar()
+        .children(list.map((s, i) => row(s.id, hidden ? `Space ${i + 1}` : s.name, p.selected === s.id, { id: s.id }, s))))
+      .child(div().mx(7).my(4).h(1).flex_none().bg(t.border))
+      .child(row("new", "Novo space", p.selected === null, { fresh: true }, null));
+  }
+
+  // A conta é a última que a pessoa escolheu no menu, seja qual for o Space.
+  account() {
+    return accounts.account(shared("factory.account"));
+  }
+
+  submit(cx) {
+    const space = spaces().find((s) => s.active);
+    const target = this.target(space);
+    if (this.machineState(target) !== "ready" || this.agentRequest?.target !== target || !this.agentRequest.agents
+      || (this.agentRequest.failed && shared("factory.agent") !== "Shell")) return;
+    const text = (this.input.value() ?? "").trim();
+    const agent = this.agent();
+    const dest = this.destination(space, target).space;
+    const sameSpace = dest && target === (dest.machine ?? "");
+    const folder = this.folderFor(space, target);
+    const args = {};
+    // A pasta mostrada no campo é a pasta em que a sessão começa.
+    if (!target && folder) args.folder = folder;
+    if (this.isClaude(agent, target)) {
+      args.argv = accounts.argvFor(this.account(), agent.run, home());
+      if (text) args.argv.push("--", text);
+    } else if (agent?.run) {
+      args.argv = agent.run;
+      if (text) args.task = text;
+    }
+    if (sameSpace) {
+      // The tab stays unnamed, so it follows the title the agent gives the conversation.
+      run("tab.new", { ...args, space: dest.id });
+    } else {
+      run("space.new", { ...args, machine: target, ...(!target && folder && { name: baseName(folder) }) });
+    }
+    run("layout.select", { stack: "main-stack", child: "main" });
+    this.input.set_value("");
+    setShared("factory.folder", null);
+    setShared("factory.space", null);
+    if (cx) cx.notify();
+  }
+
+  composer(t, space, target, machineState) {
+    const agent = this.agent();
+    const request = this.agentRequest;
+    const ready = machineState === "ready";
+    const loading = ready && !request?.agents;
+    const canChoose = ready && !loading;
+    const canStart = canChoose && (!request.failed || shared("factory.agent") === "Shell");
+    const icon = agent?.icon
+      ? (agent.tint ? svg(agent.icon).size(14).flex_none().text_color(t.accent) : image(agent.icon).w(14).h(14).flex_none())
+      : svg(agent || loading ? this.m("autonomy") : I("terminal")).size(14).flex_none().text_color(t.accent);
+    const pill = h_flex()
+      .id("factory-agent")
+      .h(28)
+      .px(7)
+      .gap(7)
+      .flex_none()
+      .items_center()
+      .rounded(6)
+      .font_family("Geist Mono")
+      .text_size(11.5)
+      .text_color(t.muted)
+      .when(canChoose, (el) => el.cursor_pointer()
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip("Escolher o que iniciar")
+        .on_click(() => openOverlay({ mod: "factory-agents", kind: "popup", width: 270,
+          height: 84 + Math.min(240, 30 * request.agents.reduce((n, a) => n + (this.isClaude(a, target) ? accounts.ACCOUNTS.length : 1), 0)) + (request.failed ? 24 : 0),
+          props: { agents: request.agents, selected: canStart ? (agent?.name ?? "Shell") : null, failed: request.failed, local: !target,
+            account: this.account().id } })))
+      .child(icon)
+      .child(div().max_w(200).truncate().child(!ready ? (machineState === "loading" ? "Carregando a máquina…" : "Máquina indisponível") : loading ? "Procurando agentes…"
+        : !canStart ? "Não consegui procurar agentes" : this.isClaude(agent, target) ? `Claude / ${shared("names.hidden") === true ? "Conta" : this.account().name}` : agent?.name ?? "Shell"))
+      .when(canChoose, (el) => el.child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim)));
+    const folder = this.folderFor(space, target);
+    const hidden = shared("names.hidden") === true;
+    const realName = folder ? folder.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || folder : "~";
+    const folderName = hidden && folder ? alias.project(realName) : realName;
+    const chip = h_flex()
+      .id("factory-folder")
+      .h(26)
+      .px(7)
+      .gap(6)
+      .min_w(0)
+      .items_center()
+      .rounded(6)
+      .font_family("Geist Mono")
+      .text_size(11.5)
+      .text_color(t.muted)
+      .tooltip(hidden ? folderName : target ? (folder || "Pasta inicial da máquina") : (folder || "Escolher uma pasta"))
+      .when(!target, (el) => el.cursor_pointer()
+        .hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .on_click(() => openOverlay({ mod: "factory-folders", kind: "popup", width: 300, height: 360,
+          props: { current: folder || null } })))
+      .child(svg(I("folder")).size(13).flex_none().text_color(t.dim))
+      .child(div().min_w(0).max_w(180).truncate().child(folderName))
+      .when(!target, (el) => el.child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim)));
+    const dest = this.destination(space, target).space;
+    const destName = !dest ? "Novo space" : hidden ? "Space" : dest.name;
+    const where = h_flex()
+      .id("factory-space").h(26).px(7).gap(6).min_w(0).items_center().rounded(6).cursor_pointer()
+      .font_family("Geist Mono").text_size(11.5).text_color(t.muted)
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .tooltip("Space em que a sessão vai aparecer")
+      .on_click(() => openOverlay({ mod: "factory-home", kind: "popup", width: 240, height: 340,
+        props: { pick: "space", folder: folder || "", selected: dest?.id ?? null } }))
+      .child(div().flex_none().text_color(t.dim).child("em"))
+      .child(logo(t, dest, hidden))
+      .child(div().min_w(0).max_w(140).truncate().text_color(t.foreground).child(destName))
+      .child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim));
+    const send = div()
+      .id("factory-send")
+      .size(30)
+      .flex_none()
+      .flex()
+      .items_center()
+      .justify_center()
+      .rounded_full()
+      .bg(canStart ? t.solid : t.raised)
+      .when(canStart, (el) => el.cursor_pointer()
+        .hover((s) => s.opacity(0.88))
+        .tooltip(agent ? "Iniciar sessão com agente" : "Iniciar terminal")
+        .on_click((_e, cx) => this.submit(cx)))
+      .child(svg(this.m("arrow-up")).size(15).text_color(canStart ? t.solid_foreground : t.dim));
+    return v_flex()
+      .w_full()
+      .max_w(680)
+      .mt(30)
+      .rounded(10)
+      .bg(t.background)
+      .border_1()
+      .border_color(t.border)
+      .shadow_lg()
+      .child(Textarea.new(this.input).min_h(74).max_h(600).px(16).pt(15).font_family("Geist Mono").text_size(13).text_color(t.foreground))
+      .child(h_flex()
+        .px(12)
+        .pb(12)
+        .pt(4)
+        .gap(8)
+        .items_center()
+        .child(pill)
+        .child(div().flex_1())
+        .child(chip)
+        .when(!target, (el) => el.child(where))
+        .child(send));
+  }
+
+  // Opens this setup's own settings screen, from the top corner. Only where the layout has it.
+  setupButton(t) {
+    return h_flex().id("factory-bluesky").absolute().top(12).right(12).h(28).px(11).gap(7).items_center().rounded_full()
+      .bg(t.raised).text_size(11.8).text_color(t.muted).cursor_pointer()
+      .hover((s) => s.bg(t.selected).text_color(t.foreground))
+      .tooltip("Configurações do Blue Sky")
+      .on_click(() => run("layout.select", { stack: "main-stack", child: "bluesky" }))
+      .child(svg("mods/factory-sidebar/blue-sky.svg").size(13).flex_none())
+      .child("Configurações");
+  }
+
+  render(cx) {
+    const t = theme();
+    if (props()?.pick) return this.spacePicker(t);
+    const space = spaces().find((s) => s.active);
+    const target = this.target(space);
+    const machineState = this.machineState(target);
+    if (!target && !checking()) this.probe(space, cx);
+    if (machineState === "ready" && this.agentRequest?.target !== target && !checking()) this.loadAgents(target, cx);
+    if (machineState !== "ready") this.agentRequest = null;
+    const has = (node) => node?.id === "bluesky" || (node?.children ?? []).some(has);
+    return v_flex()
+      .size_full()
+      .relative()
+      .child(v_flex()
+        .size_full()
+        .flex_1()
+        .items_center()
+        .justify_center()
+        .px(24)
+        .pb(40)
+      .child(div().mt(26).text_size(34).font_normal().text_color("#f2f2f2").child("No que vamos trabalhar?"))
+      .child(this.composer(t, space, target, machineState)))
+      .when(has(layout()), (el) => el.child(this.setupButton(t)));
+  }
+}
