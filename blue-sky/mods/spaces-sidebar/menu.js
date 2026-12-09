@@ -118,8 +118,8 @@ function rows(p, apps, adminer) {
       { section: "Novo agente" },
       { label: "Antigravity", image: "icons/antigravity.svg", act: start("Antigravity", ["agy"]) },
       ...accounts.ACCOUNTS.map((a, i) => ({
-        key: a.id, label: names.hidden() ? `Claude · Conta ${i + 1}` : `Claude · ${a.name}`, image: "icons/claude.svg",
-        hint: a.id === last ? "última" : "",
+        key: a.id, label: names.hidden() ? `Claude · Account ${i + 1}` : `Claude · ${a.name}`, image: "icons/claude.svg",
+        hint: a.id === last ? "last" : "",
         // The account isn't tied to the space: the last one chosen is the one remembered.
         act: () => { setShared("factory.account", a.id); start("Claude Code", accounts.argvFor(a, ["claude"], home()))(); },
       })),

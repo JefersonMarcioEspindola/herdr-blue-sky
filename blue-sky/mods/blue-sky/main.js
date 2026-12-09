@@ -7,6 +7,7 @@ import { theme, layout, exec, home, appHome, shared, setShared, readTextFile, pi
 import * as fs from "fs/promises";
 import * as models from "./models.js";
 import VERSION from "./version.js";
+import { tr, lang } from "./i18n.js";
 
 const find = (n, id) => (n?.id === id ? n : (n?.children ?? []).map((c) => find(c, id)).find(Boolean));
 const shown = () => find(layout(), "main-stack")?.active === "bluesky";
@@ -14,15 +15,15 @@ const soft = (color, alpha = "22") => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}
 const pretty = (p) => (p?.startsWith(`${home()}/`) ? `~${p.slice(home().length)}` : p);
 const expand = (p) => p?.replace(/^~/, home());
 
-const PROVIDERS = [["github", "GitHub"], ["gitlab", "GitLab"], ["bitbucket", "Bitbucket"], ["none", "Nenhum"]];
+const PROVIDERS = [["github", "GitHub"], ["gitlab", "GitLab"], ["bitbucket", "Bitbucket"], ["none", "None"]];
 // What can be hidden from the sidebar and the tab bar.
 const FEATURES = [
-  ["dashboard", "Dashboard", "uso das contas e pull requests"],
-  ["history", "Histórico", "conversas anteriores"],
-  ["changes", "Changes", "o que mudou nos arquivos"],
-  ["branch", "Branch", "o grafo de commits"],
-  ["backlog", "Backlog", "as issues da esteira"],
-  ["worklog", "Worklog", "o que os agentes fizeram no dia"],
+  ["dashboard", "Dashboard", "usage and pull requests"],
+  ["history", "History", "past conversations"],
+  ["changes", "Changes", "what changed in your files"],
+  ["branch", "Branch", "the commit graph"],
+  ["backlog", "Backlog", "the issues in the queue"],
+  ["worklog", "Worklog", "what the agents did during the day"],
 ];
 
 export default class BlueSky extends View {
@@ -55,7 +56,7 @@ export default class BlueSky extends View {
       try {
         cfg = JSON.parse((await readTextFile(`${appHome()}/template.config.json`)) || "{}");
       } catch (e) {
-        this.error = `Não consegui ler o template.config.json: ${e?.message ?? e}`;
+        this.error = tr("Couldn't read template.config.json: {err}", { err: e?.message ?? e });
         return cx.notify();
       }
       let dirs = [];
@@ -78,19 +79,19 @@ export default class BlueSky extends View {
     this.cfg = {
       provider: shared("setup.github") === false ? "none" : cfg.provider ?? "github",
       projectsRoot: pretty(root),
-      accounts: (cfg.accounts?.length ? cfg.accounts : [{ id: "pessoal", name: "Pessoal", dir: null, letter: "P" }]).map((a) => ({ ...a })),
+      accounts: (cfg.accounts?.length ? cfg.accounts : [{ id: "pessoal", name: "Personal", dir: null, letter: "P" }]).map((a) => ({ ...a })),
       dashboardNote: cfg.dashboardNote ?? "",
       esteira: { ...cfg.esteira, inProgressLabel: cfg.esteira?.inProgressLabel ?? "em-andamento" },
       worklog: { ...cfg.worklog, model: models.normalize(cfg.worklog?.model) },
     };
     this.saved = JSON.stringify(this.cfg);
     this.input("label", this.cfg.esteira.inProgressLabel, "em-andamento", (v) => { this.cfg.esteira.inProgressLabel = v; });
-    this.input("note", this.cfg.dashboardNote, "Aviso opcional no Dashboard", (v) => { this.cfg.dashboardNote = v; });
+    this.input("note", this.cfg.dashboardNote, tr("Optional note on the Dashboard"), (v) => { this.cfg.dashboardNote = v; });
     this.cfg.accounts.forEach((a) => this.accountInput(a));
   }
 
   accountInput(a) {
-    this.input(`acc-${a.id}`, a.name, "Nome da conta", (v) => {
+    this.input(`acc-${a.id}`, a.name, tr("Account name"), (v) => {
       // The letter beside each session follows a new name.
       if (v !== a.name) a.letter = v.trim().slice(0, 1).toUpperCase() || a.letter;
       a.name = v;
@@ -107,10 +108,10 @@ export default class BlueSky extends View {
       const [git, python, gh, claude] = await Promise.all([has("git"), has("python3"), has("gh"), has("claude")]);
       const logged = gh && (await exec("gh", ["auth", "status"], { timeout: 20000 }).then((r) => r.code === 0, () => false));
       this.checks = [
-        ["Git", git, "Changes e Branch precisam dele.", "xcode-select --install"],
-        ["Python 3", python, "Dashboard, Histórico e salvar esta tela precisam dele.", "brew install python"],
-        ["GitHub CLI", gh && logged, gh ? "Instalado, mas sem login." : "Pull requests e Backlog do GitHub precisam dele.", gh ? "gh auth login" : "brew install gh"],
-        ["Claude Code", claude, "Sessões e resumo do dia precisam dele.", "npm install -g @anthropic-ai/claude-code"],
+        ["Git", git, tr("Changes and Branch need it."), "xcode-select --install"],
+        ["Python 3", python, tr("Dashboard, History and saving this screen need it."), "brew install python"],
+        ["GitHub CLI", gh && logged, gh ? tr("Installed, but not logged in.") : tr("GitHub pull requests and Backlog need it."), gh ? "gh auth login" : "brew install gh"],
+        ["Claude Code", claude, tr("Sessions and the day summary need it."), "npm install -g @anthropic-ai/claude-code"],
       ];
       cx.notify();
     });
@@ -131,9 +132,9 @@ export default class BlueSky extends View {
         setShared("setup.github", next.provider !== "none");
         setShared("setup.done", true);
         this.saved = JSON.stringify(this.cfg);
-        notify({ title: "Configuração salva", body: "Já vale no Herdr, sem reinstalar." });
+        notify({ title: tr("Settings saved"), body: tr("Already in effect in Herdr, no reinstall.") });
       } catch (e) {
-        this.error = `Não salvei: ${e?.message ?? e}`;
+        this.error = tr("Couldn't save: {err}", { err: e?.message ?? e });
       }
       this.saving = false;
       cx.notify();
@@ -183,14 +184,14 @@ export default class BlueSky extends View {
   }
 
   checksCard(t) {
-    if (!this.checks) return this.card(t).child(div().text_size(11.5).text_color(t.dim).child("Verificando…"));
+    if (!this.checks) return this.card(t).child(div().text_size(11.5).text_color(t.dim).child(tr("Checking…")));
     return this.card(t).gap(6).children(this.checks.map(([name, ok, why, fix]) => h_flex().min_h(28).gap(10).items_center()
       .child(div().size(7).flex_none().rounded_full().bg(ok ? t.done : t.working))
       .child(div().w(100).flex_none().text_size(12.5).text_color(t.foreground).child(name))
-      .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim).child(ok ? "pronto" : why))
-      .when(!ok, (el) => el.child(this.pill(t, `fix-${name}`, `copiar: ${fix}`, false, (_e, cx) => {
+      .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.dim).child(ok ? tr("ready") : why))
+      .when(!ok, (el) => el.child(this.pill(t, `fix-${name}`, tr("copy: {fix}", { fix }), false, (_e, cx) => {
         cx.write_to_clipboard(fix);
-        notify({ title: "Comando copiado", body: fix });
+        notify({ title: tr("Command copied"), body: fix });
       })))));
   }
 
@@ -199,19 +200,19 @@ export default class BlueSky extends View {
     const free = (this.dirs ?? []).filter((d) => !list.some((a) => a.dir === d));
     return this.card(t)
       .children(list.map((a, i) => h_flex().flex_none().gap(10).items_center()
-        .child(hidden ? div().w(200).text_size(12.5).text_color(t.dim).child(`Conta ${i + 1}`) : this.field(t, `acc-${a.id}`, 200))
-        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(hidden ? "" : a.dir ? `~/${a.dir}` : "~/.claude (padrão)"))
-        .when(Boolean(a.dir), (el) => el.child(this.pill(t, `acc-del-${a.id}`, "Remover", false,
+        .child(hidden ? div().w(200).text_size(12.5).text_color(t.dim).child(tr("Account {n}", { n: i + 1 })) : this.field(t, `acc-${a.id}`, 200))
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(hidden ? "" : a.dir ? `~/${a.dir}` : tr("~/.claude (default)")))
+        .when(Boolean(a.dir), (el) => el.child(this.pill(t, `acc-del-${a.id}`, tr("Remove"), false,
           this.set(() => { this.cfg.accounts = list.filter((x) => x !== a); }))))))
       .when(free.length > 0 && !hidden, (el) => el.child(h_flex().flex_none().gap(6).flex_wrap().items_center()
-        .child(div().text_size(11).text_color(t.dim).child("Pastas encontradas:"))
+        .child(div().text_size(11).text_color(t.dim).child(tr("Folders found:")))
         .children(free.map((dir) => this.pill(t, `acc-add-${dir}`, `+ ${dir}`, false, this.set(() => {
           const name = dir.replace(/^\.claude-/, "");
           const account = { id: dir.slice(1), name, dir, letter: name.slice(0, 1).toUpperCase() };
           this.cfg.accounts = [...this.cfg.accounts, account];
           this.accountInput(account);
         }))))))
-      .child(this.row(t, "Aviso no Dashboard", "por exemplo, duas contas no mesmo limite", this.field(t, "note", 300)));
+      .child(this.row(t, tr("Note on the Dashboard"), tr("for example, two accounts on the same limit"), this.field(t, "note", 300)));
   }
 
   // Every model of every installed tool; "auto" stays on the lightest one.
@@ -223,12 +224,12 @@ export default class BlueSky extends View {
       .child(h_flex().gap(6).flex_wrap().children(items));
     const light = this.agy ? models.lightest(this.agy) : null;
     return this.card(t)
-      .child(this.row(t, "Modelo do resumo", w.model === "off" ? "o botão de resumo some do Worklog"
-        : w.model === "auto" ? `o mais leve que você tiver (Claude: haiku${light ? `; Antigravity: ${light}` : ""})` : w.model.replace(":", " · "),
-        h_flex().flex_none().gap(4).child(option("auto", "Automático")).child(option("off", "Desligado"))))
+      .child(this.row(t, tr("Summary model"), w.model === "off" ? tr("the summary button disappears from the Worklog")
+        : w.model === "auto" ? tr("the lightest you have (Claude: haiku{agy})", { agy: light ? tr("; Antigravity: {m}", { m: light }) : "" }) : w.model.replace(":", " · "),
+        h_flex().flex_none().gap(4).child(option("auto", tr("Automatic"))).child(option("off", tr("Off")))))
       .when(this.hasClaude === true, (el) => el.child(group("Claude Code", models.CLAUDE.map(([id, label]) => option(`claude:${id}`, label)))))
       .when(Boolean(this.agy?.length), (el) => el.child(group("Antigravity", this.agy.map(([id, label]) => option(`agy:${id}`, label)))))
-      .when(this.agy === undefined, (el) => el.child(div().text_size(11).text_color(t.dim).child("Procurando modelos…")));
+      .when(this.agy === undefined, (el) => el.child(div().text_size(11).text_color(t.dim).child(tr("Looking for models…"))));
   }
 
   render(cx) {
@@ -237,34 +238,38 @@ export default class BlueSky extends View {
     const body = v_flex().w_full().max_w(760).px(20).pt(16).pb(24).gap(8)
       .child(v_flex().flex_none().gap(2)
         .child(div().text_size(22).text_color(t.foreground).child("Blue Sky"))
-        .child(div().text_size(11.5).text_color(t.dim).child(`As configurações deste setup, por cima do Herdr · versão ${VERSION}`)));
+        .child(div().text_size(11.5).text_color(t.dim).child(tr("This setup's settings, on top of Herdr · version {v}", { v: VERSION }))));
     if (this.error) body.child(div().flex_none().text_size(12).text_color(t.blocked).child(this.error));
-    if (!this.cfg) return this.page(t, body.child(div().text_size(12).text_color(t.muted).child("Lendo…")));
+    if (!this.cfg) return this.page(t, body.child(div().text_size(12).text_color(t.muted).child(tr("Reading…"))));
     const c = this.cfg;
-    body.child(this.card(t).child(this.row(t, "Assistente inicial", "refazer o passo a passo", this.pill(t, "wizard", "Abrir", false, () => run("setup.open")))))
-      .child(this.heading(t, "Verificação")).child(this.checksCard(t))
-      .child(this.heading(t, "Geral"))
+    body.child(this.card(t).child(this.row(t, tr("Setup assistant"), tr("redo the step by step"), this.pill(t, "wizard", tr("Open"), false, () => run("setup.open")))))
+      .child(this.heading(t, tr("Checks"))).child(this.checksCard(t))
+      .child(this.heading(t, tr("General")))
       .child(this.card(t)
-        .child(this.row(t, "Provedor", "de onde vêm pull requests e issues", h_flex().flex_none().gap(4)
-          .children(PROVIDERS.map(([id, label]) => this.pill(t, `prov-${id}`, label, c.provider === id, this.set(() => { c.provider = id; }))))))
-        .child(this.row(t, "Pasta dos projetos", "onde a lista de pastas procura", this.pill(t, "root", hidden ? "Escolher…" : c.projectsRoot, false,
+        .child(this.row(t, tr("Provider"), tr("where pull requests and issues come from"), h_flex().flex_none().gap(4)
+          .children(PROVIDERS.map(([id, label]) => this.pill(t, `prov-${id}`, tr(label), c.provider === id, this.set(() => { c.provider = id; }))))))
+        .child(this.row(t, tr("Projects folder"), tr("where the folder list looks"), this.pill(t, "root", hidden ? tr("Choose…") : c.projectsRoot, false,
           (_e, cx) => cx.spawn(async (cx) => {
-            const path = await pickFolder({ prompt: "Usar esta pasta" }).catch(() => null);
+            const path = await pickFolder({ prompt: tr("Use this folder") }).catch(() => null);
             if (path) { c.projectsRoot = pretty(path); cx.notify(); }
           }))))
-        .child(this.row(t, "Etiqueta de “em andamento”", "usada pelo Backlog", this.field(t, "label", 200))))
-      .child(this.heading(t, "Contas do Claude")).child(this.accountsCard(t, hidden))
-      .child(this.heading(t, "Resumo do dia (Worklog)")).child(this.modelCard(t))
-      .child(this.heading(t, "O que mostrar"))
+        .child(this.row(t, tr("“In progress” label"), tr("used by Backlog"), this.field(t, "label", 200))))
+      .child(this.heading(t, tr("Claude accounts"))).child(this.accountsCard(t, hidden))
+      .child(this.heading(t, tr("Day summary (Worklog)"))).child(this.modelCard(t))
+      .child(this.heading(t, tr("What to show")))
       .child(this.card(t).gap(6)
         .children(FEATURES.map(([id, label, hint]) => {
           const on = shared("bluesky.features")?.[id] !== false;
-          return this.row(t, label, hint, this.toggle(t, `feat-${id}`, on, (_e, cx) => { setShared("bluesky.features", { ...shared("bluesky.features"), [id]: !on }); cx.notify(); }));
+          return this.row(t, tr(label), tr(hint), this.toggle(t, `feat-${id}`, on, (_e, cx) => { setShared("bluesky.features", { ...shared("bluesky.features"), [id]: !on }); cx.notify(); }));
         }))
-        .child(div().text_size(11).text_color(t.dim).child("Vale na hora, sem salvar.")))
-      .child(this.heading(t, "Aparência"))
-      .child(this.card(t).child(this.row(t, "Ocultar nomes", "para gravar a tela; vale na hora",
-        this.toggle(t, "hide", hidden, (_e, cx) => { setShared("names.hidden", !hidden); cx.notify(); }))));
+        .child(div().text_size(11).text_color(t.dim).child(tr("Takes effect right away, no save needed."))))
+      .child(this.heading(t, tr("Appearance")))
+      .child(this.card(t)
+        .child(this.row(t, tr("Language"), tr("the panel's language; takes effect right away"), h_flex().flex_none().gap(4)
+          .children([["en", "English"], ["pt", "Português"]].map(([id, label]) => this.pill(t, `lang-${id}`, label, lang() === id,
+            (_e, cx) => { setShared("bluesky.lang", id); cx.notify(); })))))
+        .child(this.row(t, tr("Hide names"), tr("to record the screen; takes effect right away"),
+          this.toggle(t, "hide", hidden, (_e, cx) => { setShared("names.hidden", !hidden); cx.notify(); }))));
     return this.page(t, body);
   }
 
@@ -273,8 +278,8 @@ export default class BlueSky extends View {
     return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border)
       .child(v_flex().id("bs-scroll").flex_1().min_h(0).w_full().items_center().overflow_y_scrollbar().child(body))
       .when(this.dirty(), (el) => el.child(h_flex().flex_none().h(48).px(20).gap(8).items_center().justify_end().border_t(1).border_color(t.border)
-        .child(div().flex_1().text_size(11.5).text_color(t.dim).child("Alterações não salvas"))
-        .child(this.pill(t, "bs-discard", "Descartar", false, (_e, cx) => { this.cfg = null; this.load(cx); cx.notify(); }))
-        .child(this.pill(t, "bs-save", this.saving ? "Salvando…" : "Salvar", true, (_e, cx) => this.save(cx)))));
+        .child(div().flex_1().text_size(11.5).text_color(t.dim).child(tr("Unsaved changes")))
+        .child(this.pill(t, "bs-discard", tr("Discard"), false, (_e, cx) => { this.cfg = null; this.load(cx); cx.notify(); }))
+        .child(this.pill(t, "bs-save", this.saving ? tr("Saving…") : tr("Save"), true, (_e, cx) => this.save(cx)))));
   }
 }

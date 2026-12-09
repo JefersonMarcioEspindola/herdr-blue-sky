@@ -27,7 +27,7 @@ export default class FactoryAgents extends View {
       .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click(() => this.chooseAccount(agent.name, a.id))
       .child(icon ?? div().w(14).flex_none())
-      .child(div().flex_1().min_w(0).truncate().child(`Claude / ${hidden ? "Conta" : a.name}`))
+      .child(div().flex_1().min_w(0).truncate().child(`Claude / ${hidden ? "Account" : a.name}`))
       .child(div().w(12).flex_none().when(current, (el) => el.child(svg(I("check")).size(12).text_color(t.accent))));
   }
 
@@ -60,9 +60,9 @@ export default class FactoryAgents extends View {
       .size_full()
       .p(6)
       .bg(t.popover)
-      .child(div().px(8).pt(3).pb(6).text_size(10.5).font_medium().text_color(t.dim).child("INICIAR SESSÃO COM"))
+      .child(div().px(8).pt(3).pb(6).text_size(10.5).font_medium().text_color(t.dim).child("START A SESSION WITH"))
       .when(failed, (el) => el.child(div().px(8).pb(6).text_size(12).text_color(t.muted)
-        .child("Não consegui ver os agentes instalados nesta máquina.")))
+        .child("Couldn't see the agents installed on this machine.")))
       .child(v_flex().id("factory-agent-list").h(Math.min(240, count * 30)).overflow_y_scrollbar().children(agents.flatMap((agent) => {
         const icon = agent.icon
           ? (agent.tint

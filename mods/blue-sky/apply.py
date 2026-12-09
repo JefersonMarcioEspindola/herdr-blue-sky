@@ -16,15 +16,15 @@ def check(cfg):
     if accounts is None:
         return
     if not accounts:
-        raise ValueError("é preciso ao menos uma conta")
+        raise ValueError("at least one account is needed")
     ids = [a.get("id") for a in accounts]
     if len(set(ids)) != len(ids) or not all(ids):
-        raise ValueError("contas repetidas ou sem identificação")
+        raise ValueError("duplicate accounts or accounts without an id")
     for a in accounts:
         if not str(a.get("name", "")).strip():
             raise ValueError("toda conta precisa de um nome")
         if a.get("dir") is not None and not re.fullmatch(r"[^/\\]+", a["dir"]):
-            raise ValueError("a pasta da conta é só o nome, dentro da home")
+            raise ValueError("the account folder is just a name, inside the home folder")
 
 
 def write(path, text):

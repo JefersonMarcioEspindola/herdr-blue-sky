@@ -5,6 +5,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { checking, run, layout, theme, spaces, machines, focused, knownAgents, pickFolder, nextCommand, openOverlay, closeOverlay, props, shared, setShared, home, exec, settings } from "herdr";
+import { tr } from "./i18n.js";
 import * as accounts from "./accounts.js";
 import * as alias from "./alias.js";
 import config from "./config.js";
@@ -59,7 +60,7 @@ export default class FactoryHome extends View {
   init(_props, cx) {
     // Opened by itself as the Space picker: no composer there.
     if (props()?.pick) return;
-    this.input = TextareaState.new({ placeholder: "Descreva uma tarefa ou faça uma pergunta", rows: 2 });
+    this.input = TextareaState.new({ placeholder: tr("Describe a task or ask a question"), rows: 2 });
     // Grows with the text up to about 600 px (28 lines), then scrolls inside.
     this.input.set_auto_grow(2, 28);
     this.input.set_soft_wrap(true);
@@ -114,7 +115,7 @@ export default class FactoryHome extends View {
 
   async browse() {
     try {
-      const path = await pickFolder({ prompt: "Escolha a pasta da sessão" });
+      const path = await pickFolder({ prompt: tr("Choose the session folder") });
       if (path) setShared("factory.folder", { path });
     } catch { /* sem seletor: fica como estava */ }
   }
@@ -182,11 +183,11 @@ export default class FactoryHome extends View {
       .child(div().flex_1().min_w(0).truncate().child(label));
     const list = spaces().filter((s) => !s.machine);
     return v_flex().min_h(0).w_full().p(5).bg(t.popover).text_size(12.8)
-      .child(div().px(9).pt(3).pb(4).flex_none().text_size(11).text_color(t.dim).child("Abrir no Space"))
+      .child(div().px(9).pt(3).pb(4).flex_none().text_size(11).text_color(t.dim).child(tr("Open in Space")))
       .child(v_flex().id("dest-list").h(Math.min(248, list.length * 31)).overflow_y_scrollbar()
-        .children(list.map((s, i) => row(s.id, hidden ? `Space ${i + 1}` : s.name, p.selected === s.id, { id: s.id }, s))))
+        .children(list.map((s, i) => row(s.id, hidden ? tr("Space {n}", { n: i + 1 }) : s.name, p.selected === s.id, { id: s.id }, s))))
       .child(div().mx(7).my(4).h(1).flex_none().bg(t.border))
-      .child(row("new", "Novo space", p.selected === null, { fresh: true }, null));
+      .child(row("new", tr("New space"), p.selected === null, { fresh: true }, null));
   }
 
   // A conta é a última que a pessoa escolheu no menu, seja qual for o Space.
@@ -250,14 +251,14 @@ export default class FactoryHome extends View {
       .text_color(t.muted)
       .when(canChoose, (el) => el.cursor_pointer()
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip("Escolher o que iniciar")
+        .tooltip(tr("Choose what to start"))
         .on_click(() => openOverlay({ mod: "factory-agents", kind: "popup", width: 270,
           height: 84 + Math.min(240, 30 * request.agents.reduce((n, a) => n + (this.isClaude(a, target) ? accounts.ACCOUNTS.length : 1), 0)) + (request.failed ? 24 : 0),
           props: { agents: request.agents, selected: canStart ? (agent?.name ?? "Shell") : null, failed: request.failed, local: !target,
             account: this.account().id } })))
       .child(icon)
-      .child(div().max_w(200).truncate().child(!ready ? (machineState === "loading" ? "Carregando a máquina…" : "Máquina indisponível") : loading ? "Procurando agentes…"
-        : !canStart ? "Não consegui procurar agentes" : this.isClaude(agent, target) ? `Claude / ${shared("names.hidden") === true ? "Conta" : this.account().name}` : agent?.name ?? "Shell"))
+      .child(div().max_w(200).truncate().child(!ready ? (machineState === "loading" ? tr("Loading the machine…") : tr("Machine unavailable")) : loading ? tr("Looking for agents…")
+        : !canStart ? tr("Couldn't look for agents") : this.isClaude(agent, target) ? `Claude / ${shared("names.hidden") === true ? tr("Account") : this.account().name}` : agent?.name ?? "Shell"))
       .when(canChoose, (el) => el.child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim)));
     const folder = this.folderFor(space, target);
     const hidden = shared("names.hidden") === true;
@@ -274,7 +275,7 @@ export default class FactoryHome extends View {
       .font_family("Geist Mono")
       .text_size(11.5)
       .text_color(t.muted)
-      .tooltip(hidden ? folderName : target ? (folder || "Pasta inicial da máquina") : (folder || "Escolher uma pasta"))
+      .tooltip(hidden ? folderName : target ? (folder || tr("The machine's home folder")) : (folder || tr("Choose a folder")))
       .when(!target, (el) => el.cursor_pointer()
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => openOverlay({ mod: "factory-folders", kind: "popup", width: 300, height: 360,
@@ -283,15 +284,15 @@ export default class FactoryHome extends View {
       .child(div().min_w(0).max_w(180).truncate().child(folderName))
       .when(!target, (el) => el.child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim)));
     const dest = this.destination(space, target).space;
-    const destName = !dest ? "Novo space" : hidden ? "Space" : dest.name;
+    const destName = !dest ? tr("New space") : hidden ? tr("Space") : dest.name;
     const where = h_flex()
       .id("factory-space").h(26).px(7).gap(6).min_w(0).items_center().rounded(6).cursor_pointer()
       .font_family("Geist Mono").text_size(11.5).text_color(t.muted)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .tooltip("Space em que a sessão vai aparecer")
+      .tooltip(tr("The space the session will appear in"))
       .on_click(() => openOverlay({ mod: "factory-home", kind: "popup", width: 240, height: 340,
         props: { pick: "space", folder: folder || "", selected: dest?.id ?? null } }))
-      .child(div().flex_none().text_color(t.dim).child("em"))
+      .child(div().flex_none().text_color(t.dim).child(tr("in")))
       .child(logo(t, dest, hidden))
       .child(div().min_w(0).max_w(140).truncate().text_color(t.foreground).child(destName))
       .child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim));
@@ -306,7 +307,7 @@ export default class FactoryHome extends View {
       .bg(canStart ? t.solid : t.raised)
       .when(canStart, (el) => el.cursor_pointer()
         .hover((s) => s.opacity(0.88))
-        .tooltip(agent ? "Iniciar sessão com agente" : "Iniciar terminal")
+        .tooltip(agent ? tr("Start a session with an agent") : tr("Start a terminal"))
         .on_click((_e, cx) => this.submit(cx)))
       .child(svg(this.m("arrow-up")).size(15).text_color(canStart ? t.solid_foreground : t.dim));
     return v_flex()
@@ -337,10 +338,10 @@ export default class FactoryHome extends View {
     return h_flex().id("factory-bluesky").absolute().top(12).right(12).h(28).px(11).gap(7).items_center().rounded_full()
       .bg(t.raised).text_size(11.8).text_color(t.muted).cursor_pointer()
       .hover((s) => s.bg(t.selected).text_color(t.foreground))
-      .tooltip("Configurações do Blue Sky")
+      .tooltip(tr("Blue Sky settings"))
       .on_click(() => run("layout.select", { stack: "main-stack", child: "bluesky" }))
       .child(svg("mods/factory-sidebar/blue-sky.svg").size(13).flex_none())
-      .child("Configurações");
+      .child(tr("Settings"));
   }
 
   // O céu pontilhado, cortado como "cover" e preso no canto de baixo à direita, onde o brilho nasce. Cada tema tem o seu.
@@ -384,7 +385,7 @@ export default class FactoryHome extends View {
         .justify_center()
         .px(24)
         .pb(40)
-      .child(div().mt(26).text_size(34).font_normal().text_color(t.foreground).child("No que vamos trabalhar?"))
+      .child(div().mt(26).text_size(34).font_normal().text_color(t.foreground).child(tr("What are we working on?")))
       .child(this.composer(t, space, target, machineState)))
       .when(has(layout()), (el) => el.child(this.setupButton(t)));
   }

@@ -8,7 +8,7 @@ import { h_flex } from "gpui-base";
 import { spaces, agents, theme, run, window, keys, shared, setShared, nextCommand, exec, checking, focused, home, openOverlay, layout } from "herdr";
 import * as alias from "./alias.js";
 import config from "./config.js";
-const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length ? config.accounts : [{ id: "pessoal", name: "Pessoal", dir: null }];
+const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length ? config.accounts : [{ id: "pessoal", name: "Personal", dir: null }];
 const ACCOUNT_DIRS = Object.fromEntries(ACCOUNTS.map((a) => [a.id, a.dir ? `~/${a.dir}` : ""]));
 
 // names: the Herdr app's own process (its id and when it started), read through the parent of a

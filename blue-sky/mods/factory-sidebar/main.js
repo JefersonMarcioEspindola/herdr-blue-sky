@@ -11,6 +11,7 @@ import { v_flex, h_flex } from "gpui-base";
 import { spaces, agents, panes, machines, run, openOverlay, theme, layout, window, home, props, shared, setShared, nextCommand, updates, settings, exec, focused, checking } from "herdr";
 import * as accounts from "./accounts.js";
 import * as alias from "./alias.js";
+import { tr } from "./i18n.js";
 
 const I = (name) => `mods/workspace-chrome/${name}.svg`;
 const RAIL_ICON_SIZE = 18;
@@ -299,7 +300,7 @@ export default class FactorySidebar extends View {
   accountRow(t, compact) {
     const { agent, acc } = this.activeAccount();
     const hidden = shared("names.hidden") === true;
-    const label = acc ? `Claude / ${hidden ? "Conta" : acc.name}` : agent ? agent.program?.name ?? "Agente" : "Sem agente em foco";
+    const label = acc ? `Claude / ${hidden ? tr("Account") : acc.name}` : agent ? agent.program?.name ?? tr("Agent") : tr("No agent in focus");
     const program = agent?.program;
     const mark = program?.icon
       ? (program.tint ? svg(program.icon).size(15).flex_none().text_color(t.accent) : image(program.icon).size(15).flex_none())
@@ -307,7 +308,7 @@ export default class FactorySidebar extends View {
     if (compact) return div().id("factory-account").w(32).h(28).flex_none().flex().items_center().justify_center().tooltip(label).child(mark);
     return h_flex().id("factory-account").h(30).flex_none().px(8).gap(10).rounded(7).items_center().text_size(12.5)
       .border_1().border_color(t.border).text_color(agent ? t.foreground : t.dim)
-      .tooltip(acc ? "Conta do Claude no terminal em foco" : "Nenhum Claude Code no terminal em foco")
+      .tooltip(acc ? tr("Claude account in the focused terminal") : tr("No Claude Code in the focused terminal"))
       .child(mark).child(div().flex_1().min_w(0).truncate().child(label));
   }
 
@@ -337,7 +338,7 @@ export default class FactorySidebar extends View {
         .when(on("dashboard"), (el) => el.child(cell("factory-dashboard", this.m("gauge"), () => showScreen("dashboard"), "Dashboard", screen === "dashboard" ? t.accent : undefined)))
         .child(cell("factory-new", I("plus"), startSession, "New session"))
         .child(cell("factory-agents", I("circle-check"), agentsDialog, needing ? `${needing} need attention` : "Agents", needing ? t.accent : working ? t.working : undefined))
-        .when(on("history"), (el) => el.child(cell("factory-history", this.m("history"), () => showScreen("history"), "Histórico", screen === "history" ? t.accent : undefined)))
+        .when(on("history"), (el) => el.child(cell("factory-history", this.m("history"), () => showScreen("history"), tr("History"), screen === "history" ? t.accent : undefined)))
         .child(this.accountRow(t, true));
     }
     return v_flex().size_full().pt(4).gap(1)
@@ -346,7 +347,7 @@ export default class FactorySidebar extends View {
       .child(this.nav(t, "factory-new", I("plus"), "New session", startSession))
       .child(this.nav(t, "factory-agents", I("circle-check"), working ? `Agents · ${working} working` : "Agents",
         agentsDialog, this.badge(t, needing, true)))
-      .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), "Histórico", () => showScreen("history"), null, screen === "history")))
+      .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), tr("History"), () => showScreen("history"), null, screen === "history")))
       .child(div().h(3).flex_none())
       .child(this.accountRow(t, false));
   }

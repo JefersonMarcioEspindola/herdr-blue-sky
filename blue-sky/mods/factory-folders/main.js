@@ -70,7 +70,7 @@ export default class FactoryFolders extends View {
   render() {
     const t = theme();
     const list = this.rows(t, this.root, 0, []);
-    const note = !this.kids[this.root] ? "Lendo a pasta…" : this.failed ? "Não consegui ler a pasta." : !list.length ? "Nenhuma pasta aqui." : null;
+    const note = !this.kids[this.root] ? "Reading the folder…" : this.failed ? "Couldn't read the folder." : !list.length ? "No folders here." : null;
     // Do tamanho do conteúdo: só a lista tem um teto, e rola depois dele.
     return v_flex().min_h(0).w_full().p(6).bg(t.popover)
       .child(div().px(8).pt(3).pb(6).text_size(10.5).font_medium().text_color(t.dim).child("PASTAS DOS PROJETOS"))

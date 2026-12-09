@@ -1184,7 +1184,7 @@ export default class Spaces extends View {
         .text_size(11.5).font_semibold().text_color(t.dim)
         .child(stub)
         .when(!last, (el) => el.child(div().absolute().left(x).top(12).w(pad - x - 7).h(1.5).bg(line)))
-        .child(div().flex_1().min_w(0).truncate().child(label || "Sem pasta"));
+        .child(div().flex_1().min_w(0).truncate().child(label || "No folder"));
       return v_flex().relative().flex_none()
         // The group's line carries on past its agents, down to the next group.
         .when(!last, (el) => el.child(div().absolute().left(x).top(0).bottom(0).w(1.5).bg(line)))

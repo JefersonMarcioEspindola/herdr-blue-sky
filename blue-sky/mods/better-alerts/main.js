@@ -131,7 +131,7 @@ class BetterAlerts extends View {
     {
       const space = (agent.space_name ?? "").trim();
       const blocked = agent.status === "blocked";
-      const body = said.message ? (blocked ? `Precisa de você: ${said.message}` : `Terminou: ${said.message}`) : (blocked ? "Precisa de você" : "Terminou");
+      const body = said.message ? (blocked ? `Needs you: ${said.message}` : `Finished: ${said.message}`) : (blocked ? "Needs you" : "Finished");
       try {
         const title = [agentName(agent), [space, said.tab].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
         const pic = SPACE_ICONS[space.toLowerCase()];

@@ -12,7 +12,7 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { exec, focused, theme, shared, setShared, window, home, checking, props } from "herdr";
 import config from "./config.js";
-const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length ? config.accounts : [{ id: "pessoal", name: "Pessoal", dir: null }];
+const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length ? config.accounts : [{ id: "pessoal", name: "Personal", dir: null }];
 
 const POLL = 8000;
 const MODELS = [["opus", "Opus"], ["sonnet", "Sonnet"], ["haiku", "Haiku"]];

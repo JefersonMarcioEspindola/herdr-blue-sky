@@ -17,7 +17,7 @@ def api(path):
     r = subprocess.run([GLAB, "api", path], capture_output=True, text=True, timeout=60)
     if r.returncode:
         why = (r.stderr or r.stdout).strip().split("\n")[0]
-        raise RuntimeError("O glab não está logado. Rode: glab auth login" if "401" in why or "auth" in why.lower() else why or "glab falhou")
+        raise RuntimeError("glab is not logged in. Run: glab auth login" if "401" in why or "auth" in why.lower() else why or "glab failedu")
     return json.loads(r.stdout)
 
 
@@ -44,7 +44,7 @@ def pr(m):
 
 
 def calendar(counts, today):
-    """53 semanas terminando hoje, começando no domingo, como o calendário do GitHub."""
+    """53 weeks ending today, starting on Sunday, like the GitHub calendar."""
     start = today - datetime.timedelta(days=(today.weekday() + 1) % 7 + 52 * 7)
     weeks, day = [], start
     while day <= today:

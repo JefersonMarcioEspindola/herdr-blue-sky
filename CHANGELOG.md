@@ -5,6 +5,7 @@ As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `
 ## [1.3.0] - 2026-12-09
 
 ### Novo
+- **Inglês e português.** O painel todo está em inglês por padrão e tem português ao lado. A troca fica em Blue Sky > Appearance > Language (e nas boas-vindas do assistente) e vale na hora. O resumo do dia do Worklog sai no idioma escolhido.
 - **Tema claro.** O layout agora traz o par Blue Sky (escuro) e Blue Sky Light (claro) e segue o modo do sistema, ou o que você escolher nas configurações do Herdr. O degradê da Home tem uma versão clara.
 - A Home desenha o próprio fundo, cortado como "cover" e preso no canto de baixo à direita, para cada tema usar a sua imagem.
 

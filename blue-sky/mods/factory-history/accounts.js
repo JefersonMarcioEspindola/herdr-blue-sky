@@ -10,7 +10,7 @@ import config from "./config.js";
 // `dir` é a pasta dentro da home (null = a padrão); `letter` é a marca ao lado da sessão.
 export const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length
   ? config.accounts
-  : [{ id: "pessoal", name: "Pessoal", dir: null, letter: "P" }];
+  : [{ id: "pessoal", name: "Personal", dir: null, letter: "P" }];
 // Aviso opcional no Dashboard (por exemplo, duas contas que dividem o mesmo limite).
 export const NOTE = typeof config.dashboardNote === "string" ? config.dashboardNote : null;
 
@@ -29,6 +29,6 @@ export function mark(acc, t, hidden, id) {
   return div().id(id).w(14).h(14).flex_none().flex().items_center().justify_center()
     .text_size(10.5).font_semibold().text_color(t.dim)
     .hover((s) => s.text_color(t.foreground))
-    .tooltip(hidden ? "Conta oculta" : `Claude / ${acc.name}`)
+    .tooltip(hidden ? "Account hidden" : `Claude / ${acc.name}`)
     .child(hidden ? "•" : acc.letter);
 }

@@ -1,0 +1,78 @@
+// Idioma do painel: inglês é o padrão; "pt" vem de shared("bluesky.lang"), escolhido em Blue Sky > Idioma.
+// Os textos do código são em inglês; PT traz a tradução. `{nome}` é trocado pelos valores de `vars`.
+import { shared } from "herdr";
+
+export const lang = () => (shared("bluesky.lang") === "pt" ? "pt" : "en");
+const PT = {
+  "None": "Nenhum",
+  "usage and pull requests": "uso das contas e pull requests",
+  "past conversations": "conversas anteriores",
+  "what changed in your files": "o que mudou nos arquivos",
+  "the commit graph": "o grafo de commits",
+  "the issues in the queue": "as issues da esteira",
+  "what the agents did during the day": "o que os agentes fizeram no dia",
+  "History": "Histórico",
+  "Personal": "Pessoal",
+  "Optional note on the Dashboard": "Aviso opcional no Dashboard",
+  "Account name": "Nome da conta",
+  "Couldn't read template.config.json: {err}": "Não consegui ler o template.config.json: {err}",
+  "Changes and Branch need it.": "Changes e Branch precisam dele.",
+  "Dashboard, History and saving this screen need it.": "Dashboard, Histórico e salvar esta tela precisam dele.",
+  "Installed, but not logged in.": "Instalado, mas sem login.",
+  "GitHub pull requests and Backlog need it.": "Pull requests e Backlog do GitHub precisam dele.",
+  "Sessions and the day summary need it.": "Sessões e resumo do dia precisam dele.",
+  "Settings saved": "Configuração salva",
+  "Already in effect in Herdr, no reinstall.": "Já vale no Herdr, sem reinstalar.",
+  "Couldn't save: {err}": "Não salvei: {err}",
+  "Checking…": "Verificando…",
+  "ready": "pronto",
+  "copy: {fix}": "copiar: {fix}",
+  "Command copied": "Comando copiado",
+  "Account {n}": "Conta {n}",
+  "~/.claude (default)": "~/.claude (padrão)",
+  "Remove": "Remover",
+  "Folders found:": "Pastas encontradas:",
+  "Note on the Dashboard": "Aviso no Dashboard",
+  "for example, two accounts on the same limit": "por exemplo, duas contas no mesmo limite",
+  "Summary model": "Modelo do resumo",
+  "the summary button disappears from the Worklog": "o botão de resumo some do Worklog",
+  "the lightest you have (Claude: haiku{agy})": "o mais leve que você tiver (Claude: haiku{agy})",
+  "; Antigravity: {m}": "; Antigravity: {m}",
+  "Automatic": "Automático",
+  "Off": "Desligado",
+  "Looking for models…": "Procurando modelos…",
+  "This setup's settings, on top of Herdr · version {v}": "As configurações deste setup, por cima do Herdr · versão {v}",
+  "Reading…": "Lendo…",
+  "Setup assistant": "Assistente inicial",
+  "redo the step by step": "refazer o passo a passo",
+  "Open": "Abrir",
+  "Checks": "Verificação",
+  "General": "Geral",
+  "Provider": "Provedor",
+  "where pull requests and issues come from": "de onde vêm pull requests e issues",
+  "Projects folder": "Pasta dos projetos",
+  "where the folder list looks": "onde a lista de pastas procura",
+  "Choose…": "Escolher…",
+  "Use this folder": "Usar esta pasta",
+  "“In progress” label": "Etiqueta de “em andamento”",
+  "used by Backlog": "usada pelo Backlog",
+  "Claude accounts": "Contas do Claude",
+  "Day summary (Worklog)": "Resumo do dia (Worklog)",
+  "What to show": "O que mostrar",
+  "Takes effect right away, no save needed.": "Vale na hora, sem salvar.",
+  "Appearance": "Aparência",
+  "Hide names": "Ocultar nomes",
+  "to record the screen; takes effect right away": "para gravar a tela; vale na hora",
+  "Language": "Idioma",
+  "the panel's language; takes effect right away": "o idioma do painel; vale na hora",
+  "Unsaved changes": "Alterações não salvas",
+  "Discard": "Descartar",
+  "Saving…": "Salvando…",
+  "Save": "Salvar"
+};
+
+export function tr(en, vars) {
+  let s = lang() === "pt" ? (PT[en] ?? en) : en;
+  if (vars) for (const k of Object.keys(vars)) s = s.split(`{${k}}`).join(String(vars[k]));
+  return s;
+}

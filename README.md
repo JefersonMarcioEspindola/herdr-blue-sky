@@ -77,6 +77,10 @@ Descreva a tarefa, escolha agente, conta, pasta e Space. **Enter** envia, **Shif
 - **Backlog:** issues e pull requests em andamento, em revisão, na fila e entregues.
 - **Worklog:** o que os agentes fizeram em cada dia, com um resumo gerado quando você pede.
 
+### Idioma
+
+O painel vem em inglês e tem português. Troque em Blue Sky > Appearance > Language (ou nas boas-vindas do assistente); vale na hora e vale também para o resumo do dia.
+
 ### Tema claro e escuro
 
 O Blue Sky vem em dois temas, **Blue Sky** (escuro) e **Blue Sky Light** (claro). O layout segue o modo do seu sistema; para fixar um deles, use o seletor de tema do Herdr em Settings > Look ou `"appearance"` no `settings.json`.
