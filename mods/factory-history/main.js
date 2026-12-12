@@ -69,7 +69,8 @@ export default class FactoryHistory extends View {
       }
       return;
     }
-    const argv = accounts.argvFor(accounts.account(s.account), ["claude", "--resume", s.id], home());
+    const agy = s.tool === "agy";
+    const argv = accounts.argvFor(accounts.account(s.account, agy ? "agy" : "claude"), agy ? ["agy", "--conversation", s.id] : ["claude", "--resume", s.id], home());
     const name = s.title.split(" ").slice(0, 6).join(" ").slice(0, 44);
     const space = spaces().filter((p) => !p.machine && under(s.cwd, p.folder))
       .sort((a, b) => b.folder.length - a.folder.length)[0];
@@ -86,7 +87,7 @@ export default class FactoryHistory extends View {
 
   row(t, s, hidden) {
     const folder = hidden ? alias.project(base(s.cwd)) : base(s.cwd);
-    const title = hidden ? alias.label(s.title, "Claude Code") : s.title;
+    const title = hidden ? alias.label(s.title, s.tool === "agy" ? "Antigravity" : "Claude Code") : s.title;
     return h_flex().id(`h-${s.account}-${s.id}`).h(40).flex_none().px(12).gap(10).items_center().rounded(8)
       .cursor_pointer().hover((x) => x.bg(t.hover))
       .tooltip(s.open ? tr("Go to this session's tab") : tr("Resume in a new tab"))
@@ -95,7 +96,7 @@ export default class FactoryHistory extends View {
       .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).child(title))
       .child(div().flex_none().max_w(150).truncate().text_size(11).text_color(t.dim).child(folder))
       .when(Boolean(s.branch) && !hidden, (el) => el.child(div().flex_none().max_w(110).truncate().font_family("Geist Mono").text_size(10.5).text_color(t.dim).child(s.branch)))
-      .child(accounts.mark(accounts.account(s.account), t, hidden, `hm-${s.account}-${s.id}`))
+      .child(s.tool === "agy" ? div().flex_none().text_size(10.5).text_color(t.dim).child("Antigravity") : accounts.mark(accounts.account(s.account), t, hidden, `hm-${s.account}-${s.id}`))
       .child(div().flex_none().w(76).text_size(11).text_color(t.dim).child(ago(s.at)))
       .child(div().flex_none().w(62).text_size(11.5).text_color(t.accent).child(s.open ? tr("go to tab") : tr("resume")));
   }

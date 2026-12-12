@@ -17,6 +17,79 @@ def _accounts():
 
 
 DIRS = _accounts()
+
+
+def _agy_homes():
+    # Antigravity keeps its conversations under <home>/.gemini/antigravity-cli. The default account lives in
+    # the real home; an extra account (tool "agy") has a home of its own.
+    home = os.environ.get("HERDR_APP_HOME") or os.path.expanduser("~/.config/herdr-app")
+    try:
+        with open(os.path.join(home, "template.config.json")) as f:
+            lst = json.load(f).get("accounts") or []
+    except (OSError, ValueError):
+        lst = []
+    extra = {(a.get("dir") or ""): a["id"] for a in lst if isinstance(a, dict) and a.get("tool") == "agy" and a.get("id")}
+    out = {HOME: "agy"}
+    for d, i in extra.items():
+        if d:
+            out[os.path.join(HOME, d)] = i
+    return out
+
+
+def agy_conversations():
+    """Top-level Antigravity conversations (not the sub-agents they spawn), from its own summaries index."""
+    import sqlite3, shutil, tempfile
+    from urllib.parse import unquote
+    out = []
+    for base, account in _agy_homes().items():
+        src = f"{base}/.gemini/antigravity-cli/conversation_summaries.db"
+        if not os.path.exists(src):
+            continue
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                dst = os.path.join(tmp, "c.db")
+                for ext in ("", "-wal", "-shm"):
+                    if os.path.exists(src + ext):
+                        shutil.copyfile(src + ext, dst + ext)
+                con = sqlite3.connect(f"file:{dst}?mode=ro", uri=True)
+                rows = con.execute("select conversation_id, title, preview, last_modified_time, workspace_uris from conversation_summaries "
+                                   "where (parent_conversation_id is null or parent_conversation_id = '') order by last_modified_time desc limit 200").fetchall()
+                con.close()
+        except Exception:
+            continue
+        from datetime import datetime
+        for cid, title, preview, when, uris in rows:
+            try:
+                cwd = unquote(json.loads(uris)[0].replace("file://", ""))
+                at = int(datetime.fromisoformat(str(when)).timestamp() * 1000)
+            except (ValueError, IndexError, TypeError):
+                continue
+            name = (title or preview or "").strip()
+            if name and cwd:
+                out.append({"title": name[:110], "cwd": cwd, "branch": None, "id": cid, "account": account, "at": at, "tool": "agy"})
+    return out
+
+
+os.environ["PATH"] = os.pathsep.join([f"{HOME}/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", os.environ.get("PATH", "")])
+
+
+def agy_open():
+    """Conversation id -> terminal, for the Antigravity terminals Herdr has open (the agy process keeps its brain folder open)."""
+    found = {}
+    try:
+        listed = json.loads(subprocess.run(["hc", "ls", "--json"], capture_output=True, text=True, timeout=10).stdout or "{}")
+        for t in listed.get("terminals", []):
+            if t.get("agent") != "antigravity":
+                continue
+            pid = json.loads(subprocess.run(["hc", "get", t["address"]], capture_output=True, text=True, timeout=10).stdout)["foreground"]["pid"]
+            for n in subprocess.run(["lsof", "-p", str(pid), "-Fn"], capture_output=True, text=True, errors="ignore", timeout=10).stdout.splitlines():
+                m = re.search(r"/brain/([0-9a-f-]{36})", n)
+                if m:
+                    found[m.group(1)] = t["address"]
+                    break
+    except Exception:
+        pass
+    return found
 CACHE = f"{HOME}/.cache/herdr-factory/history.json"
 CHUNK = 384 * 1024
 
@@ -107,6 +180,8 @@ def main():
         json.dump(kept, f)
     os.replace(CACHE + ".tmp", CACHE)
     running = open_sessions()
+    running.update(agy_open())
+    out += agy_conversations()
     out.sort(key=lambda s: -s["at"])
     for s in out:
         s["open"] = s["id"] in running
