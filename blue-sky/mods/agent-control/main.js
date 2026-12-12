@@ -31,6 +31,7 @@ const pretty = (m) => (m ? m.replace(/^claude-/, "").replace(/-(\d+)-(\d+)$/, " 
 // An account folder (".claude", ".claude-x") as the name it has in template.config.json, else the folder's own.
 const accountName = (dir) => ACCOUNTS.find((a) => (a.dir ?? ".claude") === dir)?.name ?? dir.replace(/^\.claude-?/, "");
 const WHO = `${home()}/.config/herdr-app/mods/agent-control/account.py`;
+const AGY_CONTEXT = `${home()}/.config/herdr-app/mods/agent-control/agy-context.py`;
 
 export default class AgentControl extends View {
   init(_props, cx) {
@@ -52,8 +53,11 @@ export default class AgentControl extends View {
         this.agent = t ? { address: t.address, kind: t.agent, status: t.status, cwd: cwd || t.cwd } : null;
         this.effort = null;
         // Antigravity prints "auto · Gemini 4 Hydrogen · medium" at the bottom right.
-        this.agyModel = null; this.agyUse = null;
+        this.agyModel = null; this.agyUse = null; this.agyCtx = null;
         if (this.agent?.kind === "antigravity") {
+          // How full the conversation is: read from the conversation file the agy process has open.
+          const ctx = await exec("python3", ["-I", AGY_CONTEXT, term], { timeout: 15000 }).catch(() => null);
+          try { const d = ctx?.code === 0 ? JSON.parse(ctx.stdout) : null; this.agyCtx = d && !d.none ? d : null; } catch { this.agyCtx = null; }
           const scr = await exec("hc", ["read", term, "--lines", "6"], { timeout: 8000 }).catch(() => null);
           // The footer reads "auto · Orchestrator · Gemini 4 Neon · medium · 2 subagent(s)": the model is the
           // part with the Gemini name (or one of its code names), and the effort is the word right after it.
@@ -201,6 +205,16 @@ export default class AgentControl extends View {
           .child(this.row(t, "Cache write", k(u.total.cache_write))));
       }
     } else {
+      const c = this.agyCtx;
+      if (c) {
+        const pct = Math.min(100, Math.round((c.used / c.limit) * 100));
+        const bar = Math.max(20, this.width - 24 - 8);
+        body.child(this.section(t, "SESSION USAGE"))
+          .child(v_flex().gap(6).px(4)
+            .child(h_flex().justify_between().child(div().text_color(t.foreground).child("Context")).child(div().text_color(t.foreground).child(`${k(c.used)} / ${k(c.limit)} · ${pct}%`)))
+            .child(div().w(bar).h(6).rounded(3).bg(t.border).child(div().w(Math.max(4, Math.round((bar * pct) / 100))).h(6).rounded(3).bg(pct > 85 ? t.blocked : pct > 60 ? t.working : t.accent)))
+            .child(this.row(t, "Model calls", String(c.calls))));
+      }
       body.child(this.section(t, "LAST REPLY"));
       const u = this.agyUse;
       if (!u) body.child(note("No reply in this session yet."));
