@@ -1089,7 +1089,7 @@ export default class Spaces extends View {
           .when(this.hotSpace === w.id && !d && !w.machine, el => el.child(h_flex()
             .id(`space-agent-${w.id}`).size(20).mr(-4).flex_none().rounded(5).items_center().justify_center()
             .text_color(t.muted).hover((s) => s.bg(t.raised).text_color(t.foreground))
-            .tooltip(`Novo agente em ${label}`)
+            .tooltip(`New agent in ${label}`)
             // Its own press: the row's would begin a drag.
             .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
             .on_click((_e, cx) => { cx.stop_propagation(); this.newAgent(w, g, cx); })
@@ -1110,7 +1110,7 @@ export default class Spaces extends View {
       .when(aimed && o.pos === "after" && at.last, (el) => el.child(this.line(t, "bottom", inset)))
       .when(o?.on === "folder" && o.pos === "after" && at.closes && o.id === at.folder, (el) => el.child(this.line(t, "bottom", 0)))
       .child(head)
-      .children(this.agentRows(mine, t, Boolean(tree)));
+      .children(this.agentRows(mine, t, Boolean(tree), w));
   }
 
   // Stamps agents whose state changed, and works out each one's label. Done and idle count as one:
@@ -1168,7 +1168,7 @@ export default class Spaces extends View {
     return [...groups.values()];
   }
 
-  agentRows(mine, t, tree) {
+  agentRows(mine, t, tree, w) {
     if (!mine.length) return [];
     const groups = this.groupAgents(mine);
     const x = tree ? 34 : 15, pad = tree ? 50 : 33, line = t.input;
@@ -1180,11 +1180,25 @@ export default class Spaces extends View {
       const stub = last
         ? div().absolute().left(x).top(-up).w(pad - x - 7).h(13 + up).border_l(1.5).border_b(1.5).border_color(line).rounded_bl(6)
         : div().absolute().left(x).top(-up).w(1.5).h(26 + up).bg(line);
-      const head = h_flex().h(26).relative().pl(pad).pr(6).gap(6).flex_none().items_center()
+      // Only under the pointer: start an agent in this project folder, so there is no need to go back
+      // to the space's "+" and pick the folder again.
+      const hotKey = `${w?.id}|${g.key}`;
+      const head = h_flex().id(`grp-${hotKey}`).h(26).relative().pl(pad).pr(6).gap(6).flex_none().items_center()
         .text_size(11.5).font_semibold().text_color(t.dim)
+        .on_hover((hovered, cx) => {
+          const next = hovered ? hotKey : this.hotGroup === hotKey ? null : this.hotGroup;
+          if (next !== this.hotGroup) { this.hotGroup = next; cx.notify(); }
+        })
         .child(stub)
         .when(!last, (el) => el.child(div().absolute().left(x).top(12).w(pad - x - 7).h(1.5).bg(line)))
-        .child(div().flex_1().min_w(0).truncate().child(label || "No folder"));
+        .child(div().flex_1().min_w(0).truncate().child(label || "No folder"))
+        .when(this.hotGroup === hotKey && Boolean(g.key) && Boolean(w) && !w.machine, (el) => el.child(h_flex()
+          .id(`grp-agent-${hotKey}`).size(20).mr(-2).flex_none().rounded(5).items_center().justify_center()
+          .text_color(t.muted).hover((x2) => x2.bg(t.raised).text_color(t.foreground))
+          .tooltip(`New agent in ${label}`)
+          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+          .on_click((_e, cx) => { cx.stop_propagation(); this.menu("agent", { id: w.id, folder: g.key }); })
+          .child(svg("mods/workspace-chrome/plus.svg").size(13))));
       return v_flex().relative().flex_none()
         // The group's line carries on past its agents, down to the next group.
         .when(!last, (el) => el.child(div().absolute().left(x).top(0).bottom(0).w(1.5).bg(line)))

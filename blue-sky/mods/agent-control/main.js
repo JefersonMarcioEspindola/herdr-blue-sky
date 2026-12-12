@@ -55,7 +55,9 @@ export default class AgentControl extends View {
         this.agyModel = null; this.agyUse = null;
         if (this.agent?.kind === "antigravity") {
           const scr = await exec("hc", ["read", term, "--lines", "6"], { timeout: 8000 }).catch(() => null);
-          const m = String(scr?.stdout ?? "").split("\n").reverse().map((l) => /·\s*([^·]+?)\s*·\s*(low|medium|high|xhigh|max)\s*$/i.exec(l.trimEnd())).find(Boolean);
+          // The footer reads "auto · Orchestrator · Gemini 4 Neon · medium · 2 subagent(s)": the model is the
+          // part with the Gemini name (or one of its code names), and the effort is the word right after it.
+          const m = String(scr?.stdout ?? "").split("\n").reverse().map((l) => /·\s*([^·]*(?:Gemini|Neon|Carbon|Hydrogen)[^·]*?)\s*·\s*(low|medium|high|xhigh|max)\b/i.exec(l)).find(Boolean);
           if (m) { this.agyModel = m[1].trim(); this.effort = m[2].toLowerCase(); }
           // The last turn's counts, printed as "75.7k in | 516 out | 206 thinking" above the prompt.
           this.agyUse = null;
@@ -63,6 +65,11 @@ export default class AgentControl extends View {
           const all = [...String(big?.stdout ?? "").matchAll(/([\d.,]+k?)\s+in\s*\|\s*([\d.,]+k?)\s+out(?:\s*\|\s*([\d.,]+k?)\s+thinking)?/gi)];
           const last = all[all.length - 1];
           if (last) this.agyUse = { input: last[1], output: last[2], thinking: last[3] ?? null };
+          else {
+            // Newer versions only print "▸ Thought for 9s, 574 tokens" under each reply.
+            const th = [...String(big?.stdout ?? "").matchAll(/Thought for ([\d.]+m?s?)\s*,\s*([\d.,]+k?)\s+tokens/gi)].pop();
+            if (th) this.agyUse = { input: null, output: null, thinking: th[2], seconds: th[1] };
+          }
         }
         // The chat running in this terminal: its account, model, effort and usage.
         this.who = null; this.usage = null;
@@ -198,8 +205,8 @@ export default class AgentControl extends View {
       const u = this.agyUse;
       if (!u) body.child(note("No reply in this session yet."));
       else body.child(v_flex().gap(6).px(4)
-        .child(this.row(t, "Input", u.input)).child(this.row(t, "Output", u.output))
-        .children(u.thinking ? [this.row(t, "Thinking", u.thinking)] : []))
+        .children(u.input ? [this.row(t, "Input", u.input), this.row(t, "Output", u.output)] : [])
+        .children(u.thinking ? [this.row(t, "Thinking", u.seconds ? `${u.thinking} tokens · ${u.seconds}` : u.thinking)] : []))
         .child(note("Antigravity only shows the last turn's usage, not the session total."));
     }
 
