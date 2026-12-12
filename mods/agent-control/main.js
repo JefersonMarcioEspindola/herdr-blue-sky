@@ -57,7 +57,7 @@ export default class AgentControl extends View {
         if (this.agent?.kind === "antigravity") {
           // How full the conversation is: read from the conversation file the agy process has open.
           const ctx = await exec("python3", ["-I", AGY_CONTEXT, term], { timeout: 15000 }).catch(() => null);
-          try { const d = ctx?.code === 0 ? JSON.parse(ctx.stdout) : null; this.agyCtx = d && !d.none ? d : null; } catch { this.agyCtx = null; }
+          try { const d = ctx?.code === 0 ? JSON.parse(ctx.stdout) : null; this.agyCtx = d && !d.none ? d : null; this.agyLimits = d?.limits ?? []; } catch { this.agyCtx = null; this.agyLimits = []; }
           const scr = await exec("hc", ["read", term, "--lines", "6"], { timeout: 8000 }).catch(() => null);
           // The footer reads "auto · Orchestrator · Gemini 4 Neon · medium · 2 subagent(s)": the model is the
           // part with the Gemini name (or one of its code names), and the effort is the word right after it.
@@ -214,6 +214,18 @@ export default class AgentControl extends View {
             .child(h_flex().justify_between().child(div().text_color(t.foreground).child("Context")).child(div().text_color(t.foreground).child(`${k(c.used)} / ${k(c.limit)} · ${pct}%`)))
             .child(div().w(bar).h(6).rounded(3).bg(t.border).child(div().w(Math.max(4, Math.round((bar * pct) / 100))).h(6).rounded(3).bg(pct > 85 ? t.blocked : pct > 60 ? t.working : t.accent)))
             .child(this.row(t, "Model calls", String(c.calls))));
+      }
+      // The model's group: Gemini models share one pair of limits, Claude and GPT another.
+      const grp = (this.agyModel ?? "").match(/gemini|neon|carbon|hydrogen/i) ? "Gemini" : "Claude and GPT";
+      const lim = (this.agyLimits ?? []).filter((l) => l.group.startsWith(grp));
+      if (lim.length) {
+        const left = (kind) => lim.find((l) => l.kind === kind);
+        const meter = (label, l) => l && v_flex().gap(4).px(4)
+          .child(h_flex().justify_between().child(div().text_color(t.foreground).child(label)).child(div().text_color(t.foreground).child(`${l.left}% left`)))
+          .child(div().w(Math.max(20, this.width - 32)).h(6).rounded(3).bg(t.border).child(div().w(Math.max(l.left ? 4 : 0, Math.round(((this.width - 32) * l.left) / 100))).h(6).rounded(3).bg(l.left < 15 ? t.blocked : l.left < 40 ? t.working : t.accent)));
+        body.child(this.section(t, `LIMITS · ${grp.toUpperCase()}`))
+          .child(meter("5 hours", left("5h")))
+          .child(meter("Week", left("week")));
       }
       body.child(this.section(t, "LAST REPLY"));
       const u = this.agyUse;

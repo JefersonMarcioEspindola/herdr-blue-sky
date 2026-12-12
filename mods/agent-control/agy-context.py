@@ -61,6 +61,22 @@ def dig(b, *path):
     return b if isinstance(b, int) else None
 
 
+def limits():
+    # `agy usage --json`: weekly and five-hour limits left, per model group, with their reset times.
+    try:
+        data = json.loads(run(["agy", "usage", "--json"]) or "{}")
+    except ValueError:
+        return []
+    out = []
+    for line in str(data.get("response", "")).splitlines():
+        parts = line.split("\t")
+        m = re.match(r"(\d+)%", parts[2]) if len(parts) >= 3 else None
+        if m:
+            out.append({"group": parts[0], "kind": "week" if parts[1].startswith("Weekly") else "5h",
+                        "left": int(m.group(1)), "reset": parts[3] if len(parts) > 3 else ""})
+    return out
+
+
 def main(term):
     try:
         pid = json.loads(run(["hc", "get", term]))["foreground"]["pid"]
@@ -94,6 +110,8 @@ def main(term):
 
 if __name__ == "__main__":
     try:
-        print(json.dumps(main(sys.argv[1])))
+        r = main(sys.argv[1])
+        r["limits"] = limits()
+        print(json.dumps(r))
     except Exception:
         print(json.dumps({"none": True}))
