@@ -214,12 +214,12 @@ export default class FactoryHome extends View {
     if (tool === "claude") {
       args.argv = accounts.argvFor(this.account(tool), agent.run, home());
       if (text) args.argv.push("--", text);
-    } else if (tool && agent?.run) {
-      args.argv = accounts.argvFor(this.account(tool), agent.run, home());
-      if (text) args.task = text;
     } else if (agent?.run) {
-      args.argv = agent.run;
-      if (text) args.task = text;
+      args.argv = tool ? accounts.argvFor(this.account(tool), agent.run, home()) : agent.run;
+      // The Antigravity CLI reads a prompt only from -i/--prompt-interactive (a bare argument is an error);
+      // the others take the first message from Herdr.
+      if (text && accounts.toolOfRun(agent.run[0]) === "agy") args.argv = [...args.argv, "-i", text];
+      else if (text) args.task = text;
     }
     if (sameSpace) {
       // The tab stays unnamed, so it follows the title the agent gives the conversation.
