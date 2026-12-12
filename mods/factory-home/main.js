@@ -124,9 +124,11 @@ export default class FactoryHome extends View {
     return target ? (machines().find((machine) => machine.name === target)?.layout ?? "unavailable") : "ready";
   }
 
-  // Só o Claude Code desta máquina troca de conta.
-  isClaude(agent, target) {
-    return !target && /(^|\/)claude$/.test(agent?.run?.[0] ?? "");
+  // The tool (claude, codex or agy) of an agent on this computer that has accounts to choose from.
+  // Claude always has one; Codex and Antigravity only when accounts were added in Settings.
+  toolOf(agent, target) {
+    const tool = target ? null : accounts.toolOfRun(agent?.run?.[0]);
+    return tool && accounts.forTool(tool).length ? tool : null;
   }
 
   folderFor(space, target) {
@@ -191,8 +193,8 @@ export default class FactoryHome extends View {
   }
 
   // A conta é a última que a pessoa escolheu no menu, seja qual for o Space.
-  account() {
-    return accounts.account(shared("factory.account"));
+  account(tool = "claude") {
+    return accounts.account(shared("factory.account"), tool);
   }
 
   submit(cx) {
@@ -208,9 +210,13 @@ export default class FactoryHome extends View {
     const args = {};
     // A pasta mostrada no campo é a pasta em que a sessão começa.
     if (!target && folder) args.folder = folder;
-    if (this.isClaude(agent, target)) {
-      args.argv = accounts.argvFor(this.account(), agent.run, home());
+    const tool = this.toolOf(agent, target);
+    if (tool === "claude") {
+      args.argv = accounts.argvFor(this.account(tool), agent.run, home());
       if (text) args.argv.push("--", text);
+    } else if (tool && agent?.run) {
+      args.argv = accounts.argvFor(this.account(tool), agent.run, home());
+      if (text) args.task = text;
     } else if (agent?.run) {
       args.argv = agent.run;
       if (text) args.task = text;
@@ -253,12 +259,12 @@ export default class FactoryHome extends View {
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .tooltip(tr("Choose what to start"))
         .on_click(() => openOverlay({ mod: "factory-agents", kind: "popup", width: 270,
-          height: 84 + Math.min(240, 30 * request.agents.reduce((n, a) => n + (this.isClaude(a, target) ? accounts.ACCOUNTS.length : 1), 0)) + (request.failed ? 24 : 0),
+          height: 84 + Math.min(240, 30 * request.agents.reduce((n, a) => n + (this.toolOf(a, target) ? accounts.forTool(this.toolOf(a, target)).length : 1), 0)) + (request.failed ? 24 : 0),
           props: { agents: request.agents, selected: canStart ? (agent?.name ?? "Shell") : null, failed: request.failed, local: !target,
-            account: this.account().id } })))
+            account: this.account(this.toolOf(agent, target) ?? "claude").id } })))
       .child(icon)
       .child(div().max_w(200).truncate().child(!ready ? (machineState === "loading" ? tr("Loading the machine…") : tr("Machine unavailable")) : loading ? tr("Looking for agents…")
-        : !canStart ? tr("Couldn't look for agents") : this.isClaude(agent, target) ? `Claude / ${shared("names.hidden") === true ? tr("Account") : this.account().name}` : agent?.name ?? "Shell"))
+        : !canStart ? tr("Couldn't look for agents") : this.toolOf(agent, target) ? `${accounts.TOOLS[this.toolOf(agent, target)]} / ${shared("names.hidden") === true ? tr("Account") : this.account(this.toolOf(agent, target)).name}` : agent?.name ?? "Shell"))
       .when(canChoose, (el) => el.child(svg(I("chevron-down")).size(11).flex_none().text_color(t.dim)));
     const folder = this.folderFor(space, target);
     const hidden = shared("names.hidden") === true;

@@ -2,6 +2,15 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [1.4.0] - 2026-12-09
+
+### Novo
+- **Várias contas de Codex e de Antigravity**, no mesmo princípio das contas do Claude. Em Configurações > Accounts, os botões `+ Codex` e `+ Antigravity` criam uma conta com pasta própria. O Codex usa `CODEX_HOME`; o Antigravity roda com um `HOME` próprio, com links para `.ssh`, `.gitconfig`, `.config` e `.npmrc`. As contas aparecem na Home e no menu de novo agente.
+- Seção **About** nas Configurações, com os créditos, o link do GitHub e o do changelog.
+
+### Atenção
+- As contas de Codex e Antigravity são **experimentais**: foram escritas pela documentação e ainda não foram testadas com logins reais. O Histórico e os limites do Dashboard continuam só com as contas do Claude.
+
 ## [1.3.0] - 2026-12-09
 
 ### Novo

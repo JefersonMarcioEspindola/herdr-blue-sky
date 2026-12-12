@@ -114,15 +114,20 @@ function rows(p, apps, adminer) {
       if ((seek(layout())?.active ?? "main") !== "main") run("layout.select", { stack: "main-stack", child: "main" });
     };
     const last = shared("factory.account") ?? accounts.ACCOUNTS[0].id;
+    // One entry per account of each tool. Antigravity is always offered; Codex only once an account was added in Settings.
+    const entry = (tool, name, image, program, a, i) => ({
+      key: a.id, label: names.hidden() ? `${name} · Account ${i + 1}` : `${name} · ${a.name}`, image,
+      hint: a.id === last ? "last" : "",
+      // The account isn't tied to the space: the last one chosen is the one remembered.
+      act: () => { setShared("factory.account", a.id); start(program === "claude" ? "Claude Code" : name, accounts.argvFor(a, [program], home()))(); },
+    });
+    const agy = accounts.forTool("agy");
     return [
-      { section: "Novo agente" },
-      { label: "Antigravity", image: "icons/antigravity.svg", act: start("Antigravity", ["agy"]) },
-      ...accounts.ACCOUNTS.map((a, i) => ({
-        key: a.id, label: names.hidden() ? `Claude · Account ${i + 1}` : `Claude · ${a.name}`, image: "icons/claude.svg",
-        hint: a.id === last ? "last" : "",
-        // The account isn't tied to the space: the last one chosen is the one remembered.
-        act: () => { setShared("factory.account", a.id); start("Claude Code", accounts.argvFor(a, ["claude"], home()))(); },
-      })),
+      { section: "New agent" },
+      ...(agy.length ? agy.map((a, i) => entry("agy", "Antigravity", "icons/antigravity.svg", "agy", a, i))
+        : [{ label: "Antigravity", image: "icons/antigravity.svg", act: start("Antigravity", ["agy"]) }]),
+      ...accounts.forTool("claude").map((a, i) => entry("claude", "Claude", "icons/claude.svg", "claude", a, i)),
+      ...accounts.forTool("codex").map((a, i) => entry("codex", "Codex", "icons/shell.svg", "codex", a, i)),
       { label: "Terminal", glyph: "icons/shell.svg", rule: true, act: start(null, null) },
     ];
   }

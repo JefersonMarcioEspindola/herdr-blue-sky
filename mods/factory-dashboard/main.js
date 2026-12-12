@@ -131,7 +131,7 @@ export default class FactoryDashboard extends View {
 
   loadUsage(cx) {
     this.usageAt = Date.now();
-    for (const a of accounts.ACCOUNTS) {
+    for (const a of accounts.forTool("claude")) {
       cx.spawn(async (cx) => {
         try {
           const r = await exec("python3", ["-I", `${mods()}/agent-control/limits.py`, a.dir ? `${home()}/${a.dir}` : ""], { timeout: 30000 });
@@ -150,7 +150,7 @@ export default class FactoryDashboard extends View {
     this.tokensAt = Date.now();
     cx.spawn(async (cx) => {
       try {
-        const dirs = accounts.ACCOUNTS.map((a) => a.dir ?? "");
+        const dirs = accounts.forTool("claude").map((a) => a.dir ?? "");
         const r = await exec("python3", ["-I", `${mods()}/factory-dashboard/usage.py`, `${appHome()}/data/dashboard-usage.json`, ...dirs], { timeout: 180000 });
         this.tokens = JSON.parse(r.stdout);
       } catch { /* fica o que já havia */ }
@@ -393,7 +393,7 @@ export default class FactoryDashboard extends View {
           .child(div().text_size(11.5).text_color(t.dim).child(g?.at ? tr("Updated {when}", { when: ago(new Date(g.at).toISOString()) }) : tr("Your work and your account limits"))))
         .child(refresh))
       .child(this.heading(t, tr("Claude account usage")))
-      .child(h_flex().flex_none().gap(8).flex_wrap().items_stretch().children(accounts.ACCOUNTS.map((a) => this.usageCard(t, a, hidden))))
+      .child(h_flex().flex_none().gap(8).flex_wrap().items_stretch().children(accounts.forTool("claude").map((a) => this.usageCard(t, a, hidden))))
       .child(div().flex_none().text_size(10.5).text_color(t.dim).child(tr("The line on the week bar is an even pace. {note}", { note: accounts.NOTE ?? "" })))
       .child(this.heading(t, tr("Where the usage went"), h_flex().gap(6).children(TOKEN_RANGES.map(([n, label]) => this.chip(t, `tok-${n}`, tr(label), this.tokRange === n,
         (_e, cx) => { this.tokRange = n; localStorage.setItem("dashboard.tokrange", String(n)); cx.notify(); })))))

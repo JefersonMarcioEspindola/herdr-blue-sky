@@ -77,6 +77,10 @@ Descreva a tarefa, escolha agente, conta, pasta e Space. **Enter** envia, **Shif
 - **Backlog:** issues e pull requests em andamento, em revisão, na fila e entregues.
 - **Worklog:** o que os agentes fizeram em cada dia, com um resumo gerado quando você pede.
 
+### Várias contas, várias ferramentas
+
+Além do Claude Code, em Configurações → Accounts dá para adicionar contas do **Codex** e do **Antigravity**, cada uma com a sua pasta de login, para rodar mais de uma de cada ao mesmo tempo. Elas aparecem na Home e no menu de novo agente. *Experimental: escrito pela documentação, ainda não testado com logins reais.* O Histórico e os limites do Dashboard continuam só com as contas do Claude.
+
 ### Idioma
 
 O painel vem em inglês e tem português. Troque em Blue Sky > Appearance > Language (ou nas boas-vindas do assistente); vale na hora e vale também para o resumo do dia.

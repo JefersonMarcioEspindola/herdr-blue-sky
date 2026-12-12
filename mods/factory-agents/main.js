@@ -27,7 +27,7 @@ export default class FactoryAgents extends View {
       .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
       .on_click(() => this.chooseAccount(agent.name, a.id))
       .child(icon ?? div().w(14).flex_none())
-      .child(div().flex_1().min_w(0).truncate().child(`Claude / ${hidden ? "Account" : a.name}`))
+      .child(div().flex_1().min_w(0).truncate().child(`${accounts.TOOLS[accounts.toolOf(a)]} / ${hidden ? "Account" : a.name}`))
       .child(div().w(12).flex_none().when(current, (el) => el.child(svg(I("check")).size(12).text_color(t.accent))));
   }
 
@@ -54,8 +54,8 @@ export default class FactoryAgents extends View {
   render() {
     const t = theme();
     const { agents = [], selected = "Shell", failed = false, local = false, account = null } = props() ?? {};
-    const isClaude = (agent) => local && /(^|\/)claude$/.test(agent.run?.[0] ?? "");
-    const count = agents.reduce((n, agent) => n + (isClaude(agent) ? accounts.ACCOUNTS.length : 1), 0);
+    const toolOf = (agent) => { const tool = local ? accounts.toolOfRun(agent.run?.[0]) : null; return tool && accounts.forTool(tool).length ? tool : null; };
+    const count = agents.reduce((n, agent) => n + (toolOf(agent) ? accounts.forTool(toolOf(agent)).length : 1), 0);
     return v_flex()
       .size_full()
       .p(6)
@@ -69,8 +69,8 @@ export default class FactoryAgents extends View {
             ? svg(agent.icon).size(14).flex_none().text_color(t.accent)
             : image(agent.icon).w(14).h(14).flex_none())
           : null;
-        if (!isClaude(agent)) return [this.row(t, `agents-${agent.key}`, agent.name, icon, selected === agent.name)];
-        return accounts.ACCOUNTS.map((a) => {
+        if (!toolOf(agent)) return [this.row(t, `agents-${agent.key}`, agent.name, icon, selected === agent.name)];
+        return accounts.forTool(toolOf(agent)).map((a) => {
           const picture = agent.icon ? (agent.tint ? svg(agent.icon).size(14).flex_none().text_color(t.accent) : image(agent.icon).w(14).h(14).flex_none()) : null;
           return this.accountRow(t, agent, picture, a, selected === agent.name && account === a.id);
         });

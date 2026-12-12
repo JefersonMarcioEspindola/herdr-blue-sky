@@ -15,6 +15,9 @@ const soft = (color, alpha = "22") => (/^#[0-9a-f]{6}$/i.test(color) ? `${color}
 const pretty = (p) => (p?.startsWith(`${home()}/`) ? `~${p.slice(home().length)}` : p);
 const expand = (p) => p?.replace(/^~/, home());
 
+const TOOL_NAMES = { claude: "Claude", codex: "Codex", agy: "Antigravity" };
+const AUTHOR = "JefersonMarcioEspindola";
+const REPO = "https://github.com/JefersonMarcioEspindola/herdr-blue-sky";
 const PROVIDERS = [["github", "GitHub"], ["gitlab", "GitLab"], ["bitbucket", "Bitbucket"], ["none", "None"]];
 // What can be hidden from the sidebar and the tab bar.
 const FEATURES = [
@@ -201,7 +204,7 @@ export default class BlueSky extends View {
     return this.card(t)
       .children(list.map((a, i) => h_flex().flex_none().gap(10).items_center()
         .child(hidden ? div().w(200).text_size(12.5).text_color(t.dim).child(tr("Account {n}", { n: i + 1 })) : this.field(t, `acc-${a.id}`, 200))
-        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(hidden ? "" : a.dir ? `~/${a.dir}` : tr("~/.claude (default)")))
+        .child(div().flex_1().min_w(0).truncate().text_size(11).text_color(t.dim).child(hidden ? "" : `${TOOL_NAMES[a.tool ?? "claude"]} · ${a.dir ? `~/${a.dir}` : tr("~/.claude (default)")}`))
         .when(Boolean(a.dir), (el) => el.child(this.pill(t, `acc-del-${a.id}`, tr("Remove"), false,
           this.set(() => { this.cfg.accounts = list.filter((x) => x !== a); }))))))
       .when(free.length > 0 && !hidden, (el) => el.child(h_flex().flex_none().gap(6).flex_wrap().items_center()
@@ -212,6 +215,16 @@ export default class BlueSky extends View {
           this.cfg.accounts = [...this.cfg.accounts, account];
           this.accountInput(account);
         }))))))
+      .child(h_flex().flex_none().gap(6).flex_wrap().items_center()
+        .child(div().text_size(11).text_color(t.dim).child(tr("Add an account of:")))
+        .children(["codex", "agy"].map((tool) => this.pill(t, `acc-new-${tool}`, `+ ${TOOL_NAMES[tool]}`, false, this.set(() => {
+          const n = this.cfg.accounts.filter((x) => (x.tool ?? "claude") === tool).length + 1;
+          const id = `${tool}-${n}`;
+          const account = { id, name: n === 1 ? tr("Work") : `${tr("Work")} ${n}`, dir: `.${tool}-${n}`, tool, letter: "W" };
+          this.cfg.accounts = [...this.cfg.accounts, account];
+          this.accountInput(account);
+        })))))
+      .child(div().text_size(11).text_color(t.dim).child(tr("Codex and Antigravity accounts each keep their own login in a folder of their own. Sign in once from a new terminal: run the tool under that account the first time.")))
       .child(this.row(t, tr("Note on the Dashboard"), tr("for example, two accounts on the same limit"), this.field(t, "note", 300)));
   }
 
@@ -254,7 +267,7 @@ export default class BlueSky extends View {
             if (path) { c.projectsRoot = pretty(path); cx.notify(); }
           }))))
         .child(this.row(t, tr("“In progress” label"), tr("used by Backlog"), this.field(t, "label", 200))))
-      .child(this.heading(t, tr("Claude accounts"))).child(this.accountsCard(t, hidden))
+      .child(this.heading(t, tr("Accounts"))).child(this.accountsCard(t, hidden))
       .child(this.heading(t, tr("Day summary (Worklog)"))).child(this.modelCard(t))
       .child(this.heading(t, tr("What to show")))
       .child(this.card(t).gap(6)
@@ -269,7 +282,13 @@ export default class BlueSky extends View {
           .children([["en", "English"], ["pt", "Português"]].map(([id, label]) => this.pill(t, `lang-${id}`, label, lang() === id,
             (_e, cx) => { setShared("bluesky.lang", id); cx.notify(); })))))
         .child(this.row(t, tr("Hide names"), tr("to record the screen; takes effect right away"),
-          this.toggle(t, "hide", hidden, (_e, cx) => { setShared("names.hidden", !hidden); cx.notify(); }))));
+          this.toggle(t, "hide", hidden, (_e, cx) => { setShared("names.hidden", !hidden); cx.notify(); }))))
+      .child(this.heading(t, tr("About")))
+      .child(this.card(t)
+        .child(this.row(t, `Herdr Blue Sky ${VERSION}`, tr("Made by {who}", { who: AUTHOR }), this.pill(t, "about-gh", "GitHub", false, () => exec("open", [REPO]))))
+        .child(this.row(t, tr("Found a bug or have an idea?"), tr("Open an issue on GitHub"), this.pill(t, "about-issues", tr("Open an issue"), false, () => exec("open", [`${REPO}/issues`]))))
+        .child(this.row(t, tr("Release notes"), tr("what changed in each version"), this.pill(t, "about-notes", tr("Changelog"), false, () => exec("open", [`${REPO}/blob/main/CHANGELOG.md`]))))
+        .child(div().text_size(11).text_color(t.dim).child(tr("Open source under MIT. The week forecast is inspired by herdr-powertools."))));
     return this.page(t, body);
   }
 

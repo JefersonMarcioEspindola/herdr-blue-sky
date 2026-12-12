@@ -94,6 +94,10 @@ Blue Sky ships as a pair, **Blue Sky** (dark) and **Blue Sky Light**. The layout
 
 ![Blue Sky in the light theme](docs/home-claro.png)
 
+### Several accounts, several tools
+
+Beyond Claude Code, Settings → Accounts can add **Codex** and **Antigravity** accounts, each with its own login folder, so you can run more than one of each at once. They show up on Home and in the new-agent menu. *Experimental: written from the docs, not yet tested with real logins.* History and the Dashboard limits still cover Claude accounts only.
+
 ### English and Portuguese
 
 The whole panel is in English, with Portuguese one switch away: Settings → Appearance → **Language**, or the corner of the welcome screen. It applies instantly, including the language of the day summary.

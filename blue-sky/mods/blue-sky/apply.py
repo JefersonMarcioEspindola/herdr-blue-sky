@@ -4,6 +4,9 @@ import json, os, re, shutil, sys
 from pathlib import Path
 
 PROVIDERS = {"github", "gitlab", "bitbucket", "none"}
+TOOLS = {"claude", "codex", "agy"}
+# What an Antigravity account (a separate HOME) borrows from the real home, so git, ssh and the shell keep working.
+SHARED = [".ssh", ".gitconfig", ".config", ".npmrc"]
 
 
 def check(cfg):
@@ -25,12 +28,32 @@ def check(cfg):
             raise ValueError("toda conta precisa de um nome")
         if a.get("dir") is not None and not re.fullmatch(r"[^/\\]+", a["dir"]):
             raise ValueError("the account folder is just a name, inside the home folder")
+        if a.get("tool", "claude") not in TOOLS:
+            raise ValueError("unknown tool for an account")
+        if a.get("tool", "claude") != "claude" and a.get("dir") is None:
+            raise ValueError("an extra account needs its own folder")
 
 
 def write(path, text):
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text, encoding="utf-8")
     os.replace(tmp, path)
+
+
+def prepare(cfg):
+    """Creates each extra account's folder. For Antigravity it is a stand-in home, with links to what git and ssh need."""
+    home = Path.home()
+    for a in cfg.get("accounts") or []:
+        tool = a.get("tool", "claude")
+        if tool == "claude" or not a.get("dir"):
+            continue
+        folder = home / a["dir"]
+        folder.mkdir(exist_ok=True)
+        if tool == "agy":
+            for name in SHARED:
+                link, real = folder / name, home / name
+                if real.exists() and not link.exists() and not link.is_symlink():
+                    link.symlink_to(real)
 
 
 def main(app, changes):
@@ -40,6 +63,7 @@ def main(app, changes):
     cfg = json.loads(source.read_text(encoding="utf-8")) if source.exists() else {}
     cfg.update(json.loads(changes))  # keys the screen does not know stay as they are
     check(cfg)
+    prepare(cfg)
     text = json.dumps(cfg, ensure_ascii=False, indent=2) + "\n"
     if source.exists():
         shutil.copyfile(source, source.with_name(source.name + ".bak"))

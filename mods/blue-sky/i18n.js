@@ -68,7 +68,20 @@ const PT = {
   "Unsaved changes": "Alterações não salvas",
   "Discard": "Descartar",
   "Saving…": "Salvando…",
-  "Save": "Salvar"
+  "Save": "Salvar",
+  "About": "Sobre",
+  "Made by {who}": "Feito por {who}",
+  "Found a bug or have an idea?": "Achou um erro ou tem uma ideia?",
+  "Open an issue on GitHub": "Abra uma issue no GitHub",
+  "Open an issue": "Abrir issue",
+  "Release notes": "Notas de versão",
+  "what changed in each version": "o que mudou em cada versão",
+  "Changelog": "Histórico de versões",
+  "Open source under MIT. The week forecast is inspired by herdr-powertools.": "Código aberto sob MIT. A previsão da semana se inspira no herdr-powertools.",
+  "Accounts": "Contas",
+  "Add an account of:": "Adicionar conta de:",
+  "Work": "Trabalho",
+  "Codex and Antigravity accounts each keep their own login in a folder of their own. Sign in once from a new terminal: run the tool under that account the first time.": "As contas do Codex e do Antigravity guardam cada uma o seu login numa pasta própria. Entre uma vez: abra a ferramenta naquela conta pela primeira vez, num terminal novo."
 };
 
 export function tr(en, vars) {
