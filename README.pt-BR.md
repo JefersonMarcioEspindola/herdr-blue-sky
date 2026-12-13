@@ -89,19 +89,19 @@ O painel vem em inglês e tem português. Troque em Blue Sky > Appearance > Lang
 
 O Blue Sky vem em dois temas, **Blue Sky** (escuro) e **Blue Sky Light** (claro). O layout segue o modo do seu sistema; para fixar um deles, use o seletor de tema do Herdr em Settings > Look ou `"appearance"` no `settings.json`.
 
-![Blue Sky no tema claro](docs/home-claro.png)
+![Blue Sky no tema claro](docs/home-claro-2-0.png)
 
 ### Dashboard
 
 Limite de 5 horas e da semana de cada conta do Claude Code, **com a previsão de se ele vai durar até renovar**, para onde foram os tokens (por projeto, modelo e dia) e o que você fez no provedor: dias trabalhados e pull requests.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](docs/dashboard-2-0.png)
 
 ### Histórico
 
 Conversas do Claude Code de todas as suas contas. Um clique retoma.
 
-![Histórico](docs/historico.png)
+![Histórico](docs/historico-2-0.png)
 
 ## Configurações
 

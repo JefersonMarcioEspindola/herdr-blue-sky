@@ -69,13 +69,13 @@ Describe the task, pick the agent, account, folder and Space. **Enter** sends, *
 
 The 5-hour and weekly limit of each Claude Code account, **with a forecast of whether it will last until it resets**; where the tokens went (by project, model and day); and what you did on your provider: days worked and pull requests.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](docs/dashboard-2-0.png)
 
 ### History
 
 Claude Code conversations from all your accounts. One click resumes one.
 
-![History](docs/historico.png)
+![History](docs/historico-2-0.png)
 
 ### Sidebar tools
 
@@ -92,7 +92,7 @@ Claude Code conversations from all your accounts. One click resumes one.
 
 Blue Sky ships as a pair, **Blue Sky** (dark) and **Blue Sky Light**. The layout follows your system appearance; to pin one, use Herdr's theme picker or set `"appearance"` in `settings.json`. The Home sky changes with the theme.
 
-![Blue Sky in the light theme](docs/home-claro.png)
+![Blue Sky in the light theme](docs/home-claro-2-0.png)
 
 ### Several accounts, several tools
 
