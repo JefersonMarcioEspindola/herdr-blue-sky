@@ -1,5 +1,3 @@
-<p align="center"><img src="docs/capa.png" alt="Herdr Blue Sky" width="100%"></p>
-
 <h1 align="center">Herdr Blue Sky</h1>
 
 <p align="center"><b>Your coding agents, with a control panel.</b><br>
@@ -14,13 +12,13 @@ A ready-made look and set of tools for <a href="https://herdr.dev">Herdr</a>: a 
 
 <p align="center"><a href="README.pt-BR.md">Português</a> · <b>English</b></p>
 
+<p align="center"><img src="docs/preview-2-0.png" alt="Blue Sky: Overview, History, Changes, Branch, Backlog and Worklog, in dark and light themes"></p>
+
 ---
 
 ## In one minute
 
 **Herdr** runs your terminals and AI agents (Claude Code, Antigravity, Codex) side by side. **Blue Sky** is a pack you drop on top of it. It does not replace Herdr: it gives it a calmer look and adds the screens you end up wishing for when three agents are working at once.
-
-![Blue Sky: Overview, History, Changes, Branch, Backlog and Worklog, in dark and light themes](docs/preview-2-0.png)
 
 - **See what each agent changed** (Changes), how the branch is doing (Branch), what is queued (Backlog) and what got done today (Worklog).
 - **Know how much of your limit is left**, and whether it will last until it resets (Overview).
