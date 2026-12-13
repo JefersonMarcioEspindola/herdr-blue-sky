@@ -27,9 +27,8 @@
             }
           },
           "size": {
-            "px": 204
+            "px": 136
           },
-          "background": "chrome",
           "padding": 0
         },
         {
@@ -64,12 +63,12 @@
         }
       ],
       "size": {
-        "px": 331
+        "px": 322
       },
       "min": 44,
       "max": 480,
-      "background": "chrome",
-      "resizable": false
+      "resizable": false,
+      "background": "chrome"
     },
     {
       "id": "work",
@@ -82,7 +81,7 @@
             "mod": "tabs-names"
           },
           "size": {
-            "px": 42
+            "px": 60
           },
           "window_drag": true
         },
@@ -119,18 +118,17 @@
                       },
                       "radius": 10,
                       "gap": 8,
-                      "lone": true
+                      "lone": false
                     }
-                  }
+                  },
+                  "background": "background"
                 },
                 {
                   "id": "home",
                   "type": "block",
                   "content": {
                     "mod": "factory-home"
-                  },
-                  "background": "background",
-                  "radius": 10
+                  }
                 },
                 {
                   "id": "history",
@@ -138,8 +136,7 @@
                   "content": {
                     "mod": "factory-history"
                   },
-                  "background": "background",
-                  "radius": 10
+                  "background": "background"
                 },
                 {
                   "id": "dashboard",
@@ -147,8 +144,7 @@
                   "content": {
                     "mod": "factory-dashboard"
                   },
-                  "background": "background",
-                  "radius": 10
+                  "background": "background"
                 },
                 {
                   "id": "bluesky",
@@ -156,8 +152,7 @@
                   "content": {
                     "mod": "blue-sky"
                   },
-                  "background": "background",
-                  "radius": 10
+                  "background": "background"
                 }
               ],
               "active": "main",
@@ -165,100 +160,74 @@
                 "weight": 1
               },
               "min": 0
-            },
-            {
-              "id": "panel",
-              "type": "column",
-              "children": [
-                {
-                  "id": "panel-body",
-                  "type": "stack",
-                  "children": [
-                    {
-                      "id": "files",
-                      "type": "block",
-                      "content": {
-                        "mod": "files"
-                      }
-                    },
-                    {
-                      "id": "changes",
-                      "type": "block",
-                      "content": {
-                        "mod": "changes-plus"
-                      }
-                    },
-                    {
-                      "id": "branch",
-                      "type": "block",
-                      "content": {
-                        "mod": "branch"
-                      }
-                    },
-                    {
-                      "id": "esteira",
-                      "type": "block",
-                      "content": {
-                        "mod": "esteira"
-                      }
-                    },
-                    {
-                      "id": "worklog",
-                      "type": "block",
-                      "content": {
-                        "mod": "worklog"
-                      }
-                    }
-                  ],
-                  "active": "worklog"
-                }
-              ],
-              "size": {
-                "px": 325
-              },
-              "min": 280,
-              "max": 900
             }
           ],
-          "padding": 8,
-          "gap": 8
-        },
-        {
-          "id": "status-row",
-          "type": "row",
-          "children": [
-            {
-              "id": "status",
-              "type": "block",
-              "content": {
-                "mod": "hide-names"
-              }
-            },
-            {
-              "id": "worklog-status",
-              "type": "block",
-              "content": {
-                "mod": "worklog",
-                "props": {
-                  "part": "status"
-                }
-              },
-              "size": {
-                "px": 104
-              }
-            }
-          ],
-          "size": {
-            "px": 28
-          },
-          "gap": 0,
-          "resizable": false
+          "padding": 0,
+          "gap": 0
         }
       ],
       "resizable": false
+    },
+    {
+      "id": "panel",
+      "type": "column",
+      "children": [
+        {
+          "id": "panel-body",
+          "type": "stack",
+          "children": [
+            {
+              "id": "files",
+              "type": "block",
+              "content": {
+                "mod": "files"
+              }
+            },
+            {
+              "id": "changes",
+              "type": "block",
+              "content": {
+                "mod": "changes-plus"
+              }
+            },
+            {
+              "id": "branch",
+              "type": "block",
+              "content": {
+                "mod": "branch"
+              }
+            },
+            {
+              "id": "esteira",
+              "type": "block",
+              "content": {
+                "mod": "esteira"
+              }
+            },
+            {
+              "id": "worklog",
+              "type": "block",
+              "content": {
+                "mod": "worklog"
+              }
+            }
+          ],
+          "active": "worklog"
+        }
+      ],
+      "size": {
+        "px": 325
+      },
+      "min": 280,
+      "max": 900,
+      "background": "background",
+      "padding": 0
     }
   ],
-  "background": "canvas",
+  "background": {
+    "image": "mods/factory-home/halftone-blue-soft.png",
+    "fit": "cover"
+  },
   "theme": {
     "light": "blue-sky-light",
     "dark": "blue-sky"

@@ -51,6 +51,12 @@ function find(node, id) {
   return null;
 }
 
+// The Home sits over the layout's picture: while it is open, the bars around it let that picture show through.
+const behindHome = () => {
+  const root = layout();
+  return Boolean(root?.background?.image) && find(root, "main-stack")?.active === "home";
+};
+
 // The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
 
@@ -1079,12 +1085,9 @@ export default class Spaces extends View {
           .pl(6)
           .pr(6)
           .when(Boolean(tree), el => el.pl(28).child(svg("mods/workspace-chrome/branch.svg").size(13).flex_none().text_color(t.dim)))
-          .when(!tree, el => el.child(div().relative().size(18).flex_none()
-            .child(pic
-              ? div().size_full().rounded(3.6).overflow_hidden().when(Boolean(SPACE_ICON_BG[w.name.trim().toLowerCase()]), (el) => el.bg(SPACE_ICON_BG[w.name.trim().toLowerCase()])).border(1).border_color(t.border).child(image(pic).size_full().rounded(2.6))
-              : h_flex().size_full().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child(spaceAvatar(label)))))
+          .when(!tree, el => el.child(svg("mods/workspace-chrome/folder.svg").size(14).flex_none().text_color(t.dim)))
           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(label))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())
+          .child(g && (tree || this.hotSpace === w.id || w.active) ? this.gitTail(g, tree, w.name, t) : div().flex_1())
           // Only under the pointer: start an agent in this space.
           .when(this.hotSpace === w.id && !d && !w.machine, el => el.child(h_flex()
             .id(`space-agent-${w.id}`).size(20).mr(-4).flex_none().rounded(5).items_center().justify_center()
@@ -1095,8 +1098,8 @@ export default class Spaces extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); this.newAgent(w, g, cx); })
             .child(svg("mods/workspace-chrome/plus.svg").size(13))))
           // A dev container's stacks have a button of their own, after the project's.
-          .when(own.some((s) => !s.dev), el => el.child(this.stackButton(w, own.filter((s) => !s.dev), t, "stack")))
-          .when(own.some((s) => s.dev), el => el.child(this.stackButton(w, own.filter((s) => s.dev), t, "dev"))),
+          .when(this.hotSpace === w.id && own.some((s) => !s.dev), el => el.child(this.stackButton(w, own.filter((s) => !s.dev), t, "stack")))
+          .when(this.hotSpace === w.id && own.some((s) => s.dev), el => el.child(this.stackButton(w, own.filter((s) => s.dev), t, "dev"))),
       );
     return v_flex()
       .relative()
@@ -1171,7 +1174,7 @@ export default class Spaces extends View {
   agentRows(mine, t, tree, w) {
     if (!mine.length) return [];
     const groups = this.groupAgents(mine);
-    const x = tree ? 34 : 15, pad = tree ? 50 : 33, line = t.input;
+    const x = tree ? 34 : 15, pad = tree ? 50 : 33, line = "#00000000";
     return groups.map((g, gi) => {
       const first = gi === 0, last = gi === groups.length - 1;
       const up = first ? 6 : 0;
@@ -1213,7 +1216,7 @@ export default class Spaces extends View {
     const hidden = names.hidden();
     // The tree line: it starts under the space's icon (or its branch mark, for a worktree) and runs down
     // the agents, a short branch into each one; the last one curves off.
-    const line = t.input;
+    const line = "#00000000";
     return mine.map((a, i) => {
       const first = i === 0, last = i === mine.length - 1;
       const up = first ? 0 : 0;
@@ -1229,6 +1232,9 @@ export default class Spaces extends View {
       // A conta do Claude deste terminal (publicada pelo layout factory).
       const acc = (shared("accounts.byTerminal") ?? {})[a.address];
       const quiet = st === "idle" && !a.focused;
+      // Which AI is in this terminal: orange Claude, blue Gemini/Antigravity, green Codex.
+      const who = `${a.agent ?? ""} ${a.program?.name ?? ""}`.toLowerCase();
+      const dot = /claude/.test(who) ? "#e8855a" : /antigravity|gemini|agy/.test(who) ? "#4c8dff" : /codex/.test(who) ? "#3ecf8e" : null;
       return h_flex()
         .id(`ag-${a.address}`)
         .h(26)
@@ -1246,9 +1252,8 @@ export default class Spaces extends View {
         .on_click(() => { run("pane.focus", { pane: a.pane }); leaveHome(); })
         .child(branch)
         .when(!last, (el) => el.child(div().absolute().left(x).top(12).w(pad - x - 7).h(1.5).bg(line)))
-        .child(pic ?? div().size(14).flex_none())
+        .when(Boolean(dot), (el) => el.child(div().size(7).flex_none().rounded_full().bg(dot)))
         .child(div().flex_1().min_w(0).truncate().text_color(quiet ? t.muted : t.foreground).child(name))
-        .when(Boolean(acc), (el) => el.child(accounts.mark(accounts.account(acc), t, hidden, `acc-${a.address}`)))
         .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - since))))
         .child(this.agentStatus(t, st));
     });
@@ -1368,6 +1373,7 @@ export default class Spaces extends View {
     });
     const t = theme();
     const collapsed = narrow();
+    if (collapsed) return v_flex().size_full();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
     const ids = new Set(sp.map(p => p.id));
@@ -1390,7 +1396,7 @@ export default class Spaces extends View {
       if (this.activeAt >= 0) this.scroll.scroll_to_item(this.activeAt);
     }
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
-      .child(h_flex().id("spaces-head").h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
+      .child(h_flex().id("spaces-head").h(44).pt(12).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .on_mouse_down("right", () => this.menu("root"))
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().flex_1().child("Spaces"))

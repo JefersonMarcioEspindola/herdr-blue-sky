@@ -504,13 +504,13 @@ export default class Changes extends View {
     const marks = seenMarks(), seen = this.files.filter((f) => this.seen(f, marks)).length;
     const filtering = !wide && this.files.length > 6;
     const range = this.range && (shared("names.hidden") === true && this.range.short ? this.range.short : this.range.label);
-    return v_flex().id("changes").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
+    return v_flex().id("changes").size_full().min_h(0).overflow_hidden().bg(t.background).text_color(t.foreground).text_size(13).track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "escape" && this.query) { this.query = ""; this.filter.set_value(""); cx.stop_propagation(); cx.notify(); }
         else if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
         else if (!this.typing && (e.key === "down" || e.key === "up") && this.files.length > 1) { this.step(e.key === "down" ? 1 : -1, cx); cx.stop_propagation(); }
       })
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center()
         .child(div().font_semibold().child("Changes"))
         .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} ${this.files.length === 1 ? "file" : "files"}`))
         .when(seen > 0, (e) => e.child(div().text_size(11).text_color(t.done).child(`✓ ${seen}/${this.files.length}`)))

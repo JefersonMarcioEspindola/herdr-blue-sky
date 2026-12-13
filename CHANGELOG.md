@@ -2,6 +2,28 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [2.0.0] - 2026-12-12
+
+Visual novo, mais limpo: menos caixas, menos linhas e menos ruído em volta do terminal.
+
+### Novo
+- **Lateral esquerda simples.** "New session" no lugar da Home, "Overview" no lugar do Dashboard, e no rodapé só "Blue Sky" e "Settings". Sem a linha da conta e sem "Add machine". A lista de Spaces ficou só com nomes, ícone de pasta e uma bolinha na cor da IA de cada sessão (laranja Claude, azul Gemini e Antigravity, verde Codex).
+- **A lateral esconde por inteiro**, com um botão para abrir no canto de cima.
+- **Barra de cima flutuante**: uma cápsula com as abas e outra com o "+" e os painéis, só com ícones e dica ao passar o mouse.
+- **Terminal e painéis sem caixa**: o terminal, a lateral e o painel da direita ocupam a altura toda, no mesmo preto da barra. O painel não tem mais linha embaixo do título.
+- **Blue Sky Settings em popup**, com a lista de seções à esquerda e a troca de aparência e de tema dentro dele.
+- **New session** com o degradê atrás da janela toda. Nela, e na Overview, no History e no Blue Sky, só a lateral esquerda aparece: nada de abas nem de painel da direita.
+- **Overview redesenhada**: cartões das contas maiores e sem clique, um cartão do Antigravity (conversas dos últimos 7 dias e salvas; ele não mostra limite de assinatura), e "Projects" e "Models" com 4 linhas e caixas do mesmo tamanho. Sem a lista "All repositories".
+- **Menu "+"** refeito: só mostra os agentes instalados, uma linha por conta do Claude.
+- Sem imagens de projeto: todos os lugares usam o ícone de pasta.
+
+### Corrigido
+- A Home no tema claro desenha o próprio céu claro e a faixa de cima fica sólida.
+- Com os nomes escondidos, a Overview não mostra mais o título da última conversa do Antigravity nem a nota das contas.
+
+### Atenção
+- Mudança grande de layout: quem tinha mexido em `layouts/blue-sky.json` deve conferir o arquivo novo. O botão da lista "Add machine" saiu da lateral; ainda dá para abrir pelo menu.
+
 ## [1.4.0] - 2026-12-09
 
 ### Novo

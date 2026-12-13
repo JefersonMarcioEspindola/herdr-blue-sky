@@ -293,7 +293,7 @@ export default class Worklog extends View {
   }
 
   header(t) {
-    return h_flex().flex_none().h(42).pl(14).pr(10).gap(4).items_center().border_b(1).border_color(t.border)
+    return h_flex().flex_none().h(58).pt(16).pl(14).pr(10).gap(4).items_center()
       .child(h_flex().flex_1().min_w(0).gap(8).items_center()
         .child(div().truncate().text_size(13).font_semibold().text_color(t.foreground).child("Worklog")))
       .child(this.iconButton(t, "wl-prev", CHEVRON("left"), "Previous day (←)", (_e, cx) => this.step(-1, cx)))
@@ -570,7 +570,7 @@ export default class Worklog extends View {
     const body = this.page === "guide" ? [this.guide(t)]
       : this.selected && this.current() ? [this.detail(t)]
         : [this.week(t), this.filters(t), this.filterMenu(t), this.card(t), this.summaryBox(t), this.working(t), this.timeline(t, this.day)];
-    return this.root(t).rounded(10).overflow_hidden().border_1().border_color(t.border).child(v_flex().size_full().min_w(0)
+    return this.root(t).overflow_hidden().child(v_flex().size_full().min_w(0)
       .child(this.header(t))
       .child(v_flex().flex_1().min_h(0).px(12).pt(10).gap(10)
         .when(this.menu === "calendar", (el) => el.child(this.calendar(t)))

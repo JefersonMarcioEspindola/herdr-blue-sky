@@ -10,12 +10,12 @@ No system title bar (`"titlebar": "none"`, macOS buttons at `[12, 16]`). Two the
 
 **Left column, 331px** (`chrome` background), top to bottom:
 - Herdr brand, 46px (factory mod `workspace-chrome`); dragging it moves the window.
-- Navigation, 204px (`factory-sidebar`, `part: "nav"`): Home, Dashboard, New session, Agents, History, and a card "No agent in focus" (the focused agent when there is one).
+- Navigation (`factory-sidebar`, `part: "nav"`): New session, Overview, Agents, History.
 - Space list (`spaces-sidebar`), taking the rest.
-- Footer, 69px (`workspace-chrome`, `footer: true`): Settings and Add machine.
+- Footer (`workspace-chrome`, `footer: true`): Blue Sky (a settings popup) and Settings.
 
 **Work area:**
-- Tab bar, 42px (`tabs-names`): the space's tabs and, on the right, buttons for Files, Changes, Branch, Backlog and Worklog (each shows only if switched on).
+- Floating top bar (`tabs-names`): a capsule with the space's tabs and a capsule with the + button and icon-only panel buttons (Files, Changes, Branch, Backlog, Worklog), each with a tooltip. It is hidden on New session, Overview, History and Blue Sky, where only the left column shows.
 - Body with 8px margin and 8px between parts: the main stack (`main-stack`) and, on the right, the 325px `panel` (min 280, max 900).
 - Status row, 28px: `hide-names` on the left and, on the right, 104px of `worklog` with `part: "status"`.
 

@@ -125,7 +125,7 @@ export default class FactoryHistory extends View {
     const empty = this.failed ? tr("Couldn't read the history: {err}", { err: this.failed })
       : !this.list ? tr("Reading your conversations…")
       : !list.length ? (this.all ? tr("No conversations found.") : tr("No conversations in this project. See All.")) : null;
-    return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border).items_center()
+    return v_flex().size_full().bg(t.background).overflow_hidden().items_center()
       .child(v_flex().size_full().max_w(920).px(20).pt(22).gap(10)
         .child(h_flex().flex_none().gap(8).items_center()
           .child(div().flex_1().min_w(0).truncate().text_size(22).text_color(t.foreground).child(tr("History")))

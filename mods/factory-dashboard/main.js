@@ -82,6 +82,7 @@ export default class FactoryDashboard extends View {
     this.github = null;
     this.usage = saved("dashboard.usage") ?? {};
     this.usageAt = 0;
+    this.agy = saved("dashboard.agy") ?? null;
     this.tokens = null;
     this.tokensAt = 0;
     this.tokRange = Number(localStorage.getItem("dashboard.tokrange")) || 30;
@@ -131,6 +132,7 @@ export default class FactoryDashboard extends View {
 
   loadUsage(cx) {
     this.usageAt = Date.now();
+    this.loadAgy(cx);
     for (const a of accounts.forTool("claude")) {
       cx.spawn(async (cx) => {
         try {
@@ -163,9 +165,8 @@ export default class FactoryDashboard extends View {
   }
 
   heading(t, label, right) {
-    return h_flex().flex_none().pt(8).h(36).gap(8).items_center()
-      .child(div().w(3).h(12).flex_none().rounded_full().bg(t.accent))
-      .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child(label.toUpperCase()))
+    return h_flex().flex_none().pt(26).h(54).gap(8).items_center()
+      .child(div().flex_1().text_size(13).font_semibold().text_color(t.foreground).child(label))
       .when(Boolean(right), (el) => el.child(right));
   }
 
@@ -183,15 +184,15 @@ export default class FactoryDashboard extends View {
   }
 
   card(t) {
-    return v_flex().p(12).gap(8).rounded(12).border_1().border_color(t.border).bg(t.surface);
+    return v_flex().p(18).gap(14).rounded(18).border_1().border_color(t.border).bg(t.surface);
   }
 
   meter(t, label, w, pace) {
     const pct = Math.round(w?.pct ?? 0);
     const tone = pct >= 90 ? t.blocked : pct >= 70 ? t.working : t.accent;
-    return v_flex().flex_1().min_w(0).gap(4).px(10).py(8).rounded(9).bg(t.background)
-      .child(div().text_size(10.5).text_color(t.dim).child(label))
-      .child(div().text_size(18).text_color(pct >= 70 ? tone : t.foreground).child(`${pct}%`))
+    return v_flex().flex_1().min_w(0).gap(6).px(14).py(12).rounded(14).bg(t.background)
+      .child(div().text_size(11.5).text_color(t.dim).child(label))
+      .child(div().text_size(30).font_semibold().text_color(pct >= 70 ? tone : t.foreground).child(`${pct}%`))
       .child(h_flex().relative().h(6).w_full().rounded_full().bg(t.raised)
         .child(div().h(6).rounded_full().bg(tone).w(`${Math.min(100, pct)}%`))
         // A linha é o ritmo parelho: onde a barra estaria se o uso fosse igual todos os dias.
@@ -205,19 +206,52 @@ export default class FactoryDashboard extends View {
     const u = this.usage[a.id];
     const has = Boolean(u?.five_hour || u?.seven_day);
     const fc = forecast(u?.seven_day);
-    return this.card(t).id(`use-${a.id}`).relative().flex_1().min_w(250).cursor_pointer().hover((s) => s.border_color(soft(t.accent, "66")))
-      .child(glow(soft(t.accent, "0d"), 12))
-      .tooltip(tr("Use this account in the next session (opens Home)"))
-      .on_click(() => { setShared("factory.account", a.id); setShared("factory.agent", "Claude Code"); run("layout.select", { stack: "main-stack", child: "home" }); })
+    return this.card(t).id(`use-${a.id}`).relative().flex_1().min_w(250)
       .child(h_flex().gap(8).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(hidden ? tr("Account") : a.name))
         .when(Boolean(u?.plan), (el) => el.child(this.tag(t, u.plan, t.accent))))
-      .when(has, (el) => el.child(h_flex().gap(8)
+      .when(has, (el) => el.child(h_flex().gap(12)
         .child(this.meter(t, tr("5 hours"), u.five_hour)).child(this.meter(t, tr("Week"), u.seven_day, fc?.pace))))
       .when(Boolean(fc), (el) => el.child(h_flex().gap(8).items_stretch()
         .child(div().w(3).flex_none().rounded_full().bg(fc.tone ? t[fc.tone] : t.dim))
         .child(div().flex_1().min_w(0).text_size(11.5).text_color(t.muted).child(fc.text))))
       .when(!has, (el) => el.child(div().text_size(11.5).text_color(t.dim).child(u ? tr("No subscription limit to show") : tr("Reading…"))));
+  }
+
+  // Antigravity: o agy não mostra limite de assinatura, então o cartão mostra o que ele guarda no computador.
+  loadAgy(cx) {
+    cx.spawn(async (cx) => {
+      try {
+        const r = await exec(`${home()}/.local/bin/agy`, ["conversations", "list"], { timeout: 20000 });
+        const rows = r.stdout.split("\n").map((l) => l.match(/^\S{8}-\S+\s+([\d.]+ \w+)\s+(\d{4}-\d\d-\d\d \d\d:\d\d)\s+(\w+)\s+(.*)$/)).filter(Boolean);
+        const total = (r.stdout.match(/Saved conversations: (\d+)/) ?? [])[1];
+        const week = Date.now() - 7 * 86400000;
+        if (!/Saved conversations/.test(r.stdout)) { this.agy = false; cx.notify(); return; }
+        this.agy = {
+          total: Number(total ?? rows.length),
+          week: rows.filter((m) => new Date(m[2].replace(" ", "T")).getTime() > week).length,
+          size: (r.stdout.match(/\(total ([^)]+)\)/) ?? [])[1] ?? "",
+          last: rows[0] ? { title: rows[0][4], at: rows[0][2] } : null,
+        };
+        localStorage.setItem("dashboard.agy", JSON.stringify(this.agy));
+      } catch { if (!this.agy) this.agy = false; /* sem agy neste computador: o cartão some */ }
+      cx.notify();
+    });
+  }
+
+  agyCard(t, hidden) {
+    const a = this.agy;
+    const box = (value, label) => v_flex().flex_1().min_w(0).gap(6).px(14).py(12).rounded(14).bg(t.background)
+      .child(div().text_size(11.5).text_color(t.dim).child(label))
+      .child(div().text_size(30).font_semibold().text_color(t.foreground).child(String(value)));
+    return this.card(t).id("use-agy").flex_1().min_w(250)
+      .child(h_flex().gap(8).items_center()
+        .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child("Antigravity"))
+        .child(this.tag(t, "agy", t.accent)))
+      .when(Boolean(a), (el) => el.child(h_flex().gap(12).child(box(a.week, "Conversations, 7 days")).child(box(a.total, "Saved conversations"))))
+      .when(Boolean(a?.last) && !hidden, (el) => el.child(div().min_w(0).truncate().text_size(11.5).text_color(t.muted).child(`${tr("Last")}: ${a.last.title} · ${a.last.at}`)))
+      .when(!a, (el) => el.child(div().text_size(11.5).text_color(t.dim).child(tr("Reading…"))))
+      .child(div().text_size(11).text_color(t.dim).child(tr("Antigravity does not show a subscription limit, so this is what it keeps on this computer.")));
   }
 
   // Para onde foram os tokens: o total, o dia a dia, e quem gastou (projetos e modelos).
@@ -244,7 +278,7 @@ export default class FactoryDashboard extends View {
     };
     const list = (rows, label, names) => {
       const max = Math.max(1, ...rows.map(([, v]) => v));
-      return v_flex().flex_1().min_w(220).gap(2).p(8).rounded(12).border_1().border_color(t.border).bg(t.surface)
+      return v_flex().flex_1().min_w(220).gap(4).p(16).rounded(18).border_1().border_color(t.border).bg(t.surface)
         .child(div().px(6).pt(4).pb(4).text_size(10.5).font_semibold().text_color(t.dim).child(label.toUpperCase()))
         .children(rows.map(([name, v], i) => v_flex().id(`tokrow-${label}-${i}`).relative().gap(3).px(6).py(5).rounded(8)
           .child(glow(t.hover, 8))
@@ -259,7 +293,7 @@ export default class FactoryDashboard extends View {
     const first = Object.keys(this.tokens.days).sort()[0];
     const change = before > 0 && first && first <= prev[0] ? Math.round(((total - before) / before) * 100) : null;
     return v_flex().flex_none().gap(8)
-      .child(h_flex().gap(14).p(12).rounded(12).border_1().border_color(t.border).bg(t.surface).items_end()
+      .child(h_flex().gap(18).p(20).rounded(18).border_1().border_color(t.border).bg(t.surface).items_end()
         .child(v_flex().w(150).flex_none().gap(2)
           .child(div().text_size(26).text_color(t.foreground).child(fmt(total)))
           .child(div().text_size(11).text_color(t.dim).child(tr("tokens in {n} days", { n: R })))
@@ -269,9 +303,9 @@ export default class FactoryDashboard extends View {
             .h(n === 0 ? 2 : Math.max(3, (n / peak) * 64)).bg(n === 0 ? t.raised : t.accent)
             .opacity(0.8).hover((s) => s.opacity(1)).transition("opacity", { duration: 120, easing: "ease-out" })
             .tooltip(`${day(cur[i])} · ${fmt(n)} tokens`)))))
-      .child(h_flex().gap(8).flex_wrap().items_start()
-        .child(list(top(byProject, 6), tr("Projects"), hidden))
-        .child(list(top(byModel, 5), tr("Models"), false)));
+      .child(h_flex().gap(8).flex_wrap().items_stretch()
+        .child(list(top(byProject, 3), tr("Projects"), hidden))
+        .child(list(top(byModel, 3), tr("Models"), false)));
   }
 
   stats(t, g) {
@@ -358,26 +392,10 @@ export default class FactoryDashboard extends View {
   }
 
   repos(t, g, hidden) {
-    const query = (this.input.value() ?? "").trim().toLowerCase();
-    const owners = [...new Set(g.repos.map((r) => r.owner))];
-    const list = g.repos.filter((r) => (!this.owner || r.owner === this.owner) && (!query || r.name.toLowerCase().includes(query)));
     return v_flex().flex_none().gap(2)
       .child(this.heading(t, tr("Recently pushed")))
       .child(this.card(t).p(6).gap(2)
-        .children(g.repos.filter((r) => !r.archived).slice(0, 6).map((r) => this.repoRow(t, r, "recent", hidden))))
-      .child(this.heading(t, tr("All repositories ({n})", { n: list.length })))
-      .child(h_flex().flex_none().gap(6).flex_wrap()
-        .child(this.chip(t, "owner-all", tr("All"), !this.owner, (_e, cx) => { this.owner = null; cx.notify(); }))
-        .children(owners.map((o, i) => this.chip(t, `owner-${o}`, hidden ? `Org ${i + 1}` : o, this.owner === o,
-          (_e, cx) => { this.owner = o; this.limit = 25; cx.notify(); }))))
-      .child(div().flex_none().h(34).my(6).px(14).flex().items_center().rounded_full().bg(t.surface).border_1().border_color(t.border)
-        .child(Input.new(this.input).w_full().text_size(12.5).text_color(t.foreground)))
-      .child(this.card(t).p(6).gap(2)
-        .children(list.slice(0, this.limit).map((r) => this.repoRow(t, r, "all", hidden)))
-        .when(!list.length, (el) => el.child(div().px(10).py(6).text_size(11.5).text_color(t.dim).child(tr("No repository with that name."))))
-        .when(list.length > this.limit, (el) => el.child(div().id("repos-more").flex_none().h(30).flex().items_center().justify_center()
-          .rounded_full().bg(soft(t.accent)).text_size(12).text_color(t.accent).cursor_pointer().hover((s) => s.bg(soft(t.accent, "33")))
-          .on_click((_e, cx) => { this.limit += 100; cx.notify(); }).child(tr("Show all ({n} more)", { n: list.length - this.limit })))));
+        .children(g.repos.filter((r) => !r.archived).slice(0, 6).map((r) => this.repoRow(t, r, "recent", hidden))));
   }
 
   render() {
@@ -386,15 +404,16 @@ export default class FactoryDashboard extends View {
     const g = this.github;
     const refresh = this.chip(t, "dash-refresh", this.loading ? tr("Updating…") : tr("Refresh"), false,
       (_e, cx) => { this.loadGithub(cx); this.loadUsage(cx); this.loadTokens(cx); });
-    const body = v_flex().w_full().max_w(920).px(20).pt(16).pb(24).gap(8)
+    const body = v_flex().w_full().max_w(1000).px(32).pt(72).pb(48).gap(10)
       .child(h_flex().flex_none().gap(8).items_center()
         .child(v_flex().flex_1().gap(2)
-          .child(div().text_size(22).text_color(t.foreground).child("Dashboard"))
+          .child(div().text_size(30).font_semibold().text_color(t.foreground).child("Overview"))
           .child(div().text_size(11.5).text_color(t.dim).child(g?.at ? tr("Updated {when}", { when: ago(new Date(g.at).toISOString()) }) : tr("Your work and your account limits"))))
         .child(refresh))
-      .child(this.heading(t, tr("Claude account usage")))
+      .child(this.heading(t, tr("Account usage")))
       .child(h_flex().flex_none().gap(8).flex_wrap().items_stretch().children(accounts.forTool("claude").map((a) => this.usageCard(t, a, hidden))))
-      .child(div().flex_none().text_size(10.5).text_color(t.dim).child(tr("The line on the week bar is an even pace. {note}", { note: accounts.NOTE ?? "" })))
+      .when(this.agy !== false, (el) => el.child(h_flex().flex_none().items_stretch().child(this.agyCard(t, hidden))))
+      .child(div().flex_none().text_size(10.5).text_color(t.dim).child(tr("The line on the week bar is an even pace. {note}", { note: hidden ? "" : accounts.NOTE ?? "" })))
       .child(this.heading(t, tr("Where the usage went"), h_flex().gap(6).children(TOKEN_RANGES.map(([n, label]) => this.chip(t, `tok-${n}`, tr(label), this.tokRange === n,
         (_e, cx) => { this.tokRange = n; localStorage.setItem("dashboard.tokrange", String(n)); cx.notify(); })))))
       .child(this.tokensSection(t, hidden))
@@ -414,7 +433,7 @@ export default class FactoryDashboard extends View {
           .child(this.prList(t, "merged", tr("Merged in the last 7 days"), g.merged, hidden)))
         .child(this.repos(t, g, hidden));
     }
-    return v_flex().size_full().bg(t.background).rounded(10).overflow_hidden().border_1().border_color(t.border)
+    return v_flex().size_full().bg(t.background).overflow_hidden()
       .child(v_flex().id("dash-scroll").size_full().items_center().overflow_y_scrollbar().child(body));
   }
 }

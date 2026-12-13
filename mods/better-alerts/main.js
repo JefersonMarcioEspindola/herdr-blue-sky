@@ -136,7 +136,7 @@ class BetterAlerts extends View {
         const title = [agentName(agent), [space, said.tab].filter(Boolean).join(" / ")].filter(Boolean).join(" · ");
         const pic = SPACE_ICONS[space.toLowerCase()];
         // The card draws the project's picture with the agent's icon on it; it reads this by title.
-        setShared(`toast.meta.${title}`, { space: pic ? `space-icons/${pic}.png` : null, letter: (space || "?")[0].toUpperCase(), agent: agent.program?.icon ?? null, tint: Boolean(agent.program?.tint) });
+        setShared(`toast.meta.${title}`, { space: null, letter: (space || "?")[0].toUpperCase(), agent: agent.program?.icon ?? null, tint: Boolean(agent.program?.tint) });
         notify({
           title,
           body,

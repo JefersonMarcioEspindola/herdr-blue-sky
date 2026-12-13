@@ -151,8 +151,8 @@ export default class FactoryGit extends View {
     const hidden = shared("names.hidden") === true;
     const folder = (this.where().cwd ?? "").split("/").pop() || "~";
     const title = !d?.repo ? "Branch" : hidden ? "Branch" : d.branch || "no branch";
-    const root = v_flex().size_full().min_h(0).bg(t.background).rounded(10).border_1().border_color(t.border).overflow_hidden()
-      .child(h_flex().flex_none().h(42).pl(14).pr(10).gap(8).items_center().border_b(1).border_color(t.border)
+    const root = v_flex().size_full().min_h(0).bg(t.background).overflow_hidden()
+      .child(h_flex().flex_none().h(58).pt(16).pl(14).pr(10).gap(8).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(title))
         .child(chip(t, hidden ? alias.project(folder) : folder)));
     const note = (text) => div().m(12).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(12).text_color(t.dim).child(text);

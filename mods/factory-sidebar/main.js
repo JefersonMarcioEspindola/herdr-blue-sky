@@ -25,6 +25,12 @@ function find(node, id) {
   return null;
 }
 
+// The Home sits over the layout's picture: while it is open, the bars around it let that picture show through.
+const behindHome = () => {
+  const root = layout();
+  return Boolean(root?.background?.image) && find(root, "main-stack")?.active === "home";
+};
+
 // The rail goes by the sidebar's width, so dragging its edge narrows it too.
 const rail = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
 const stack = () => find(layout(), "main-stack");
@@ -327,29 +333,20 @@ export default class FactorySidebar extends View {
     this.screen = screen;
     this.tab = tab;
     const agentsDialog = () => openOverlay({ mod: "agents", kind: "dialog", width: 420, height: 560 });
+    // Closed, the sidebar shows nothing but the button that opens it again.
     if (compact) {
-      const cell = (id, name, action, tip, tone) => div()
-        .id(id).w(32).h(28).flex_none().flex().items_center().justify_center().rounded(7)
-        .text_color(tone ?? t.muted).cursor_pointer()
-        .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip(tip).on_click(action).child(svg(name).size(RAIL_ICON_SIZE));
-      return v_flex().size_full().items_center().pt(2).gap(2)
-        .child(cell("factory-home", this.m("house"), showHome, "Home", atHome ? t.accent : undefined))
-        .when(on("dashboard"), (el) => el.child(cell("factory-dashboard", this.m("gauge"), () => showScreen("dashboard"), "Dashboard", screen === "dashboard" ? t.accent : undefined)))
-        .child(cell("factory-new", I("plus"), startSession, "New session"))
-        .child(cell("factory-agents", I("circle-check"), agentsDialog, needing ? `${needing} need attention` : "Agents", needing ? t.accent : working ? t.working : undefined))
-        .when(on("history"), (el) => el.child(cell("factory-history", this.m("history"), () => showScreen("history"), tr("History"), screen === "history" ? t.accent : undefined)))
-        .child(this.accountRow(t, true));
+      const open = () => run("layout.resize", { id: "sidebar", px: shared("sidebar.width") ?? shared("factory.rail.width") ?? 322 });
+      return v_flex().size_full().items_center().pt(4)
+        .child(div().id("factory-open").w(32).h(28).flex_none().flex().items_center().justify_center().rounded(7)
+          .text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip("Open sidebar").on_click(open).child(svg(I("sidebar")).size(RAIL_ICON_SIZE)));
     }
     return v_flex().size_full().pt(4).gap(1)
-      .child(this.nav(t, "factory-home", this.m("house"), "Home", showHome, null, atHome))
-      .when(on("dashboard"), (el) => el.child(this.nav(t, "factory-dashboard", this.m("gauge"), "Dashboard", () => showScreen("dashboard"), null, screen === "dashboard")))
-      .child(this.nav(t, "factory-new", I("plus"), "New session", startSession))
+      .child(this.nav(t, "factory-home", I("plus"), "New session", showHome, null, atHome))
+      .when(on("dashboard"), (el) => el.child(this.nav(t, "factory-dashboard", this.m("grid"), "Overview", () => showScreen("dashboard"), null, screen === "dashboard")))
       .child(this.nav(t, "factory-agents", I("circle-check"), working ? `Agents · ${working} working` : "Agents",
         agentsDialog, this.badge(t, needing, true)))
-      .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), tr("History"), () => showScreen("history"), null, screen === "history")))
-      .child(div().h(3).flex_none())
-      .child(this.accountRow(t, false));
+      .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), tr("History"), () => showScreen("history"), null, screen === "history")));
   }
 
 

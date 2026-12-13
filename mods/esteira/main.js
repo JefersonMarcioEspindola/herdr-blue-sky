@@ -264,8 +264,8 @@ export default class Esteira extends View {
     }
     const data = isDemo ? demo() : entry?.data;
     const loading = Boolean(cwd) && this.inflight.has(cwd);
-    const shell = (...children) => v_flex().id("esteira-root").on_size_change((size, cx) => { if (Math.abs(size.width - this.width) > 1) { this.width = size.width; cx.notify(); } }).size_full().min_h(0).bg(t.background).rounded(10).border(1).border_color(t.border).overflow_hidden().text_size(13).children(children);
-    const head = (name) => h_flex().h(42).flex_none().pl(14).pr(10).gap(8).items_center().border_b(1).border_color(t.border)
+    const shell = (...children) => v_flex().id("esteira-root").on_size_change((size, cx) => { if (Math.abs(size.width - this.width) > 1) { this.width = size.width; cx.notify(); } }).size_full().min_h(0).bg(t.background).overflow_hidden().text_size(13).children(children);
+    const head = (name) => h_flex().h(58).pt(16).flex_none().pl(14).pr(10).gap(8).items_center()
       .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(13).text_color(t.foreground).child(name))
       .child(div().id("esteira-refresh").size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim)
         .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Refresh")

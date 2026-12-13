@@ -49,6 +49,7 @@ function logo(t, space, hidden) {
   // Corners at 20% of the side. The image is rounded too: the box's own corners don't clip it.
   const box = div().size(16).flex_none().rounded(3.2).overflow_hidden();
   const key = String(space?.name ?? "").trim().toLowerCase();
+  if (space) return svg("mods/workspace-chrome/folder.svg").size(14).flex_none().text_color(t.dim);
   const file = !hidden && SPACE_ICONS[key];
   // A dark mark can ask for a ground (`bg` in spaceIcons).
   if (file) return box.when(Boolean(SPACE_ICON_BG[key]), (el) => el.bg(SPACE_ICON_BG[key])).child(image(`space-icons/${file}.png`).size(16).rounded(3.2));
@@ -370,20 +371,23 @@ export default class FactoryHome extends View {
     if (!target && !checking()) this.probe(space, cx);
     if (machineState === "ready" && this.agentRequest?.target !== target && !checking()) this.loadAgents(target, cx);
     if (machineState !== "ready") this.agentRequest = null;
+    // When the layout paints the (dark) picture behind everything, the Home draws none of its own.
+    const bg0 = String(t.background ?? "#000000");
+    const isDark = (parseInt(bg0.slice(1, 3), 16) + parseInt(bg0.slice(3, 5), 16) + parseInt(bg0.slice(5, 7), 16)) / 3 < 128;
+    // The layout's picture is the dark sky; in the light theme the Home draws its own light one.
+    const bare = Boolean(layout()?.background?.image) && isDark;
     const has = (node) => node?.id === "bluesky" || (node?.children ?? []).some(has);
     return v_flex()
       .id("home-root")
       .size_full()
       .relative()
       .overflow_hidden()
-      .rounded(10)
-      .border_1()
-      .border_color(t.border)
+      .when(!layout()?.background?.image, (el) => el.rounded(10).border_1().border_color(t.border))
       .on_size_change((size, cx) => {
         const w = Math.floor(size.width / (settings().zoom || 1)), h = Math.floor(size.height / (settings().zoom || 1));
         if (w > 0 && h > 0 && (w !== this.box?.w || h !== this.box?.h)) { this.box = { w, h }; cx.notify(); }
       })
-      .child(this.sky(t))
+      .when(!bare, (el) => el.child(this.sky(t)))
       .child(v_flex()
         .size_full()
         .flex_1()
@@ -392,7 +396,6 @@ export default class FactoryHome extends View {
         .px(24)
         .pb(40)
       .child(div().mt(26).text_size(34).font_normal().text_color(t.foreground).child(tr("What are we working on?")))
-      .child(this.composer(t, space, target, machineState)))
-      .when(has(layout()), (el) => el.child(this.setupButton(t)));
+      .child(this.composer(t, space, target, machineState)));
   }
 }

@@ -19,6 +19,15 @@ function find(node, id) {
   return null;
 }
 
+// The Home sits over the layout's picture: while it is open, the bars around it let that picture show through.
+const behindHome = () => {
+  const root = layout();
+  const bg = String(theme().background ?? "#000000");
+  const dark = (parseInt(bg.slice(1, 3), 16) + parseInt(bg.slice(3, 5), 16) + parseInt(bg.slice(5, 7), 16)) / 3 < 128;
+  // Only the dark theme lets the layout's (dark) picture show through the bars; the light Home draws its own.
+  return dark && Boolean(root?.background?.image) && find(root, "main-stack")?.active === "home";
+};
+
 // Same as the agents mod: drops a status glyph, keeps a leading bracket or quote.
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
 
@@ -117,6 +126,20 @@ export default class Tabs extends View {
   // (closed if it never had one), and opening or closing it records it.
   syncPanel(space, panel, body, enabled) {
     if (!space || !panel) return;
+    // The screens that are not a terminal (New session, Overview, History, Blue Sky) show only the left sidebar: the panel goes away there and comes back (as chosen for this
+    // space) when the screen is left.
+    const root = layout();
+    if ((find(root, "main-stack")?.active ?? "main") !== "main") {
+      if (!panel.hidden) { this.homeHid = true; run("layout.hide", { id: "panel" }); }
+      return;
+    }
+    if (this.homeHid) {
+      this.homeHid = false;
+      const stored = this.panels[space.id] ?? null;
+      if (stored && enabled.includes(stored)) { run("layout.select", { stack: "panel-body", child: stored }); run("layout.show", { id: "panel" }); }
+      this.pending = { want: stored && enabled.includes(stored) ? stored : null, until: Date.now() + 1000 };
+      return;
+    }
     const now = panel.hidden ? null : body?.active ?? null;
     if (space.id !== this.space) {
       const first = this.space === undefined;
@@ -163,10 +186,10 @@ export default class Tabs extends View {
       const program = lead?.program;
       // names: a tab's number and a bare program's name stay; the rest is made up.
       const name = hidden ? alias.label(label(c, lead), program?.name) : label(c, lead);
-      return h_flex().id(`tab-${c.id}`).h(29).px(10).gap(7).rounded(7).items_center().flex_none().text_size(12.8)
+      return h_flex().id(`tab-${c.id}`).h(29).px(12).gap(7).rounded_full().items_center().flex_none().text_size(12.8)
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
-        .border(1).border_color(c.active ? t.border : t.chrome).bg(c.active ? t.raised : t.chrome).text_color(c.active ? t.foreground : t.muted)
+        .border(1).border_color(c.active ? t.border : t.background).bg(c.active ? t.raised : t.background).text_color(c.active ? t.foreground : t.muted)
         .hover(s => s.bg(t.hover))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
@@ -198,20 +221,37 @@ export default class Tabs extends View {
     const worklog = find(body, "worklog")?.content?.mod === "worklog";
     this.syncPanel(space, panel, body, [...enabled, ...(esteira ? ["esteira"] : []), ...(branch ? ["branch"] : []), ...(worklog ? ["worklog"] : [])]);
     // names: Editor toggles a pane, while Files, Search and Git switch the side panel.
-    const toolButton = (id, label, icon, on, click) => h_flex().id(id).h(26).px(8).gap(5).flex_none().items_center().rounded(6)
-      .text_size(12).bg(on ? t.selected : t.chrome).text_color(on ? t.foreground : t.muted)
-      .hover(s => s.bg(t.hover)).on_mouse_down("left", stop).on_click(click).child(svg(icon).size(14)).child(label);
+    const toolButton = (id, label, icon, on, click) => h_flex().id(id).size(29).flex_none().items_center().justify_center().rounded_full().border_1().border_color(on ? t.border : t.background)
+      .text_size(12.5).bg(on ? t.selected : t.background).text_color(on ? t.foreground : t.muted)
+      .hover(s => s.bg(t.hover)).tooltip(label).on_mouse_down("left", stop).on_click(click).child(svg(icon).size(15));
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
       return toolButton(`panel-${id}`, label, icon, on, () => this.togglePanel(id));
     };
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.border)
+    // The screens that are not a terminal have no tabs to show: the bar stays empty (just the way back to the sidebar).
+    if ((find(root, "main-stack")?.active ?? "main") !== "main") {
+      return h_flex().size_full().px(10).pl(lightsPadding).items_center().when(!behindHome(), el => el.bg(t.background))
+        .when(Boolean(sidebar?.hidden), el => el.child(h_flex().id("sidebar-open").size(28).flex_none().mb(16).items_center().justify_center().rounded(7)
+          .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Open sidebar")
+          .on_mouse_down("left", stop).on_click(() => run("layout.show", { id: "sidebar" })).child(svg("mods/workspace-chrome/sidebar.svg").size(15))));
+    }
+    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(8).items_center().when(!behindHome(), (el) => el.bg(t.chrome))
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel(e => this.wheel(e))
-      .child(h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(3).overflow_x_scrollbar().track_scroll(this.scroll)
-        .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
-        .children(shown.map(item)))
-      .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
+      // Sidebar closed: only this button remains, floating beside the window buttons.
+      .when(Boolean(sidebar?.hidden), el => el.child(h_flex().id("sidebar-open").size(28).flex_none().mb(16).mr(6).items_center().justify_center().rounded(7)
+        .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Open sidebar")
+        .on_mouse_down("left", stop).on_click(() => run("layout.show", { id: "sidebar" })).child(svg("mods/workspace-chrome/sidebar.svg").size(15))))
+      .child(div().flex_1().min_w(0).h_full())
+      // The tabs sit in a capsule of their own, and the + in another, like pills over the bar.
+      .child(h_flex().id("tab-capsule").min_w(0).h(36).px(3).items_center().rounded_full().border_1().border_color(t.border).bg(t.background)
+        .child(h_flex().id("tab-scroll").min_w(0).h_full().items_center().gap(3).overflow_x_scroll().track_scroll(this.scroll)
+          .on_size_change((_size, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
+          .children(shown.map(item))))
+      .child(h_flex().id("tools-capsule").h(36).px(3).gap(2).flex_none().items_center().rounded_full().border_1().border_color(t.border).bg(t.background)
+      .child(div().id("tab-new").size(29).flex_none().flex().items_center().justify_center().rounded_full().border_1().border_color(t.background)
+          .text_size(15).text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).on_mouse_down("left", stop)
+          .on_click(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })).child("+"))
       .when(Boolean(this.hasEditor && selected), el => el.child(toolButton("toggle-editor", "Editor", "mods/workspace-chrome/square-pen.svg", editorOpen, () => this.editorAction(selected, "toggle-editor"))
         .mr(4).tooltip(editorOpen ? "Close this tab’s file editor" : "Open this tab’s file editor")))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files", "mods/files/file.svg")))
@@ -219,7 +259,8 @@ export default class Tabs extends View {
       .when(enabled.includes("changes") && shows("changes"), el => el.child(panelButton("changes", git ? "Git" : "Changes", "mods/changes/changes.svg")))
       .when(branch && shows("branch"), el => el.child(panelButton("branch", "Branch", "mods/workspace-chrome/branch.svg")))
       .when(esteira && shows("backlog"), el => el.child(panelButton("esteira", "Backlog", "mods/workspace-chrome/layers.svg")))
-      .when(worklog && shows("worklog"), el => el.child(panelButton("worklog", "Worklog", "mods/worklog/worklog.svg")))
+      .when(worklog && shows("worklog"), el => el.child(panelButton("worklog", "Worklog", "mods/worklog/worklog.svg"))))
+      .child(div().flex_1().min_w(0).h_full())
       .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/tabs-names/win-min.svg").size(16) : "−", () => run("window.minimize")))
         .child(button("maximize", w.platform === "windows" ? svg(`mods/tabs-names/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize")))
         .child(button("close-window", w.platform === "windows" ? svg("mods/tabs-names/win-close.svg").size(16) : svg("mods/pane/close.svg").size(13), () => run("window.close"))));
