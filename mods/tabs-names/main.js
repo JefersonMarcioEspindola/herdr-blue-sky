@@ -181,6 +181,7 @@ export default class Tabs extends View {
       .on_mouse_down("left", stop).on_click(action).child(label);
     const allPanes = panes();
     const editorOpen = allPanes.some(p => p.tab === selected && p.mod === "file-editor");
+    const agentLead = allPanes.find(p => p.tab === selected && p.focused && p.program?.agent) ?? allPanes.find(p => p.tab === selected && p.program?.agent);
     const item = (c, i) => {
       const lead = allPanes.find(p => p.tab === c.id && p.program?.agent) ?? allPanes.find(p => p.tab === c.id);
       const program = lead?.program;
@@ -243,6 +244,11 @@ export default class Tabs extends View {
         .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Open sidebar")
         .on_mouse_down("left", stop).on_click(() => run("layout.show", { id: "sidebar" })).child(svg("mods/workspace-chrome/sidebar.svg").size(15))))
       .child(div().flex_1().min_w(0).h_full())
+      // The agent of the active tab: a round button with its logo; the click opens the model/usage popup below it.
+      .when(Boolean(agentLead?.program?.icon), el => el.child(h_flex().id("agent-dot").size(36).flex_none().items_center().justify_center().rounded_full()
+        .border_1().border_color(t.border).bg(t.background).cursor_pointer().hover(s => s.bg(t.hover)).tooltip("Model, effort and usage")
+        .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); openOverlay({ mod: "agent-control", kind: "popup", width: 340, height: 460, at: { x: Math.max(8, e.position.x - 12), y: e.position.y + 26 } }); })
+        .child(agentLead?.program?.tint ? svg(agentLead.program.icon).size(16).text_color(t.foreground) : image(agentLead?.program?.icon).size(16))))
       // The tabs sit in a capsule of their own, and the + in another, like pills over the bar.
       .child(h_flex().id("tab-capsule").min_w(0).h(36).px(3).items_center().rounded_full().border_1().border_color(t.border).bg(t.background)
         .child(h_flex().id("tab-scroll").min_w(0).h_full().items_center().gap(3).overflow_x_scroll().track_scroll(this.scroll)
