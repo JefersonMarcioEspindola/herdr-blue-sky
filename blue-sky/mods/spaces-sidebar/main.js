@@ -1249,6 +1249,7 @@ export default class Spaces extends View {
         .cursor_pointer()
         .when(a.focused, (el) => el.bg(t.raised))
         .hover((s) => s.bg(t.hover))
+        .tooltip(name)
         .on_click(() => { run("pane.focus", { pane: a.pane }); leaveHome(); })
         .child(branch)
         .when(!last, (el) => el.child(div().absolute().left(x).top(12).w(pad - x - 7).h(1.5).bg(line)))

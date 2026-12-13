@@ -2,6 +2,13 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [2.1.0] - 2026-12-13
+
+### Novo
+- **Botão de Modelo** na barra de abas: uma bolinha à esquerda com a logo do agente da aba (Claude Code ou Antigravity). O clique abre um painel logo embaixo para trocar o modelo e o esforço e ver os limites do plano e o uso da sessão.
+- **Hover nos Spaces**: passar o mouse numa sessão mostra o título inteiro.
+- **README refeito do zero**, mais didático, com imagens novas de todos os painéis, do assistente e das configurações.
+
 ## [2.0.0] - 2026-12-12
 
 Visual novo, mais limpo: menos caixas, menos linhas e menos ruído em volta do terminal.
