@@ -12,7 +12,7 @@ A ready-made pack for <a href="https://herdr.dev">Herdr</a>: a home screen, a us
 
 <p align="center"><a href="README.pt-BR.md">Português</a> · <b>English</b></p>
 
-<p align="center"><img src="docs/preview-loja.png" alt="Blue Sky: Dashboard, History, Changes, Branch, Backlog and Worklog, in dark and light themes"></p>
+<p align="center"><img src="docs/preview-2-0.png" alt="Blue Sky: Dashboard, History, Changes, Branch, Backlog and Worklog, in dark and light themes"></p>
 
 ## Why
 

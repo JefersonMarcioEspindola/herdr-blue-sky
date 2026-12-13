@@ -18,5 +18,5 @@ for m in mods/*/; do
   mkdir -p "$DEST/mods/$n"; cp -R "$m". "$DEST/mods/$n/"
   rm -rf "$DEST/mods/$n/__pycache__" "$DEST/mods/$n/gpui-kit.d.ts" "$DEST/mods/$n/jsconfig.json"
 done
-cp docs/preview-loja.png "$DEST/preview.png"
+cp docs/preview-2-0.png "$DEST/preview.png"
 echo "blue-sky/: $(ls "$DEST/mods" | wc -l) mods"

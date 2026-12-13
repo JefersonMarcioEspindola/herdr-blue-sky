@@ -11,7 +11,7 @@ Um pacote pronto para o <a href="https://herdr.dev">Herdr</a>: Home, Dashboard, 
 
 <p align="center"><a href="README.md">English</a> · <b>Português</b></p>
 
-<p align="center"><img src="docs/preview-loja.png" alt="Blue Sky: Dashboard, Histórico, Changes, Branch, Backlog e Worklog, em tema escuro e claro"></p>
+<p align="center"><img src="docs/preview-2-0.png" alt="Blue Sky: Dashboard, Histórico, Changes, Branch, Backlog e Worklog, em tema escuro e claro"></p>
 
 ## Por que usar
 
