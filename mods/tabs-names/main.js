@@ -3,6 +3,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
+import { tr } from "./i18n.js";
 import { appHome, checking, readTextFile, spaces, panes, focused, nextCommand, run, notify, openOverlay, theme, window, shared, layout, settings } from "herdr";
 // names: made-up tab names while shared `names.hidden` is on.
 import * as alias from "./alias.js";
@@ -233,7 +234,7 @@ export default class Tabs extends View {
     if ((find(root, "main-stack")?.active ?? "main") !== "main") {
       return h_flex().size_full().px(10).pl(lightsPadding).items_center().when(!behindHome(), el => el.bg(t.background))
         .when(Boolean(sidebar?.hidden), el => el.child(h_flex().id("sidebar-open").size(28).flex_none().mb(16).items_center().justify_center().rounded(7)
-          .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Open sidebar")
+          .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip(tr("Open sidebar"))
           .on_mouse_down("left", stop).on_click(() => run("layout.show", { id: "sidebar" })).child(svg("mods/workspace-chrome/sidebar.svg").size(15))));
     }
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(8).items_center().when(!behindHome(), (el) => el.bg(t.chrome))
@@ -241,12 +242,12 @@ export default class Tabs extends View {
       .on_scroll_wheel(e => this.wheel(e))
       // Sidebar closed: only this button remains, floating beside the window buttons.
       .when(Boolean(sidebar?.hidden), el => el.child(h_flex().id("sidebar-open").size(28).flex_none().mb(16).mr(6).items_center().justify_center().rounded(7)
-        .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip("Open sidebar")
+        .text_color(t.muted).hover(s => s.bg(t.hover).text_color(t.foreground)).cursor_pointer().tooltip(tr("Open sidebar"))
         .on_mouse_down("left", stop).on_click(() => run("layout.show", { id: "sidebar" })).child(svg("mods/workspace-chrome/sidebar.svg").size(15))))
       .child(div().flex_1().min_w(0).h_full())
       // The agent of the active tab: a round button with its logo; the click opens the model/usage popup below it.
       .when(Boolean(agentLead?.program?.icon), el => el.child(h_flex().id("agent-dot").size(36).flex_none().items_center().justify_center().rounded_full()
-        .border_1().border_color(t.border).bg(t.background).cursor_pointer().hover(s => s.bg(t.hover)).tooltip("Model, effort and usage")
+        .border_1().border_color(t.border).bg(t.background).cursor_pointer().hover(s => s.bg(t.hover)).tooltip(tr("Model, effort and usage"))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); openOverlay({ mod: "agent-control", kind: "popup", width: 340, height: 460, at: { x: Math.max(8, e.position.x - 12), y: e.position.y + 26 } }); })
         .child(agentLead?.program?.tint ? svg(agentLead.program.icon).size(16).text_color(t.foreground) : image(agentLead?.program?.icon).size(16))))
       // The tabs sit in a capsule of their own, and the + in another, like pills over the bar.

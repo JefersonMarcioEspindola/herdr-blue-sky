@@ -280,18 +280,18 @@ export default class FactorySidebar extends View {
         .cursor_pointer()
         .text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip("Collapse the sidebar")
+        .tooltip(tr("Collapse the sidebar"))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(toggleRail)
         .child(svg(I("sidebar")).size(16)))
       .child(div().flex_1())
-      .child(icon("factory-prev", I("chevron-left"), () => run("space.prev"), "Previous workstream"))
-      .child(icon("factory-next", I("chevron-right"), () => run("space.next"), "Next workstream"))
+      .child(icon("factory-prev", I("chevron-left"), () => run("space.prev"), tr("Previous workstream")))
+      .child(icon("factory-next", I("chevron-right"), () => run("space.next"), tr("Next workstream")))
       .when(Boolean(w?.buttons), (el) => el
-        .child(icon("factory-minimize", "mods/tabs/win-min.svg", () => run("window.minimize"), "Minimize"))
+        .child(icon("factory-minimize", "mods/tabs/win-min.svg", () => run("window.minimize"), tr("Minimize")))
         .child(icon("factory-maximize", w.maximized ? "mods/tabs/win-restore.svg" : "mods/tabs/win-max.svg",
-          () => run("window.maximize"), w.maximized ? "Restore" : "Maximize"))
-        .child(icon("factory-close-window", "mods/tabs/win-close.svg", () => run("window.close"), "Close window")));
+          () => run("window.maximize"), tr(w.maximized ? "Restore" : "Maximize")))
+        .child(icon("factory-close-window", "mods/tabs/win-close.svg", () => run("window.close"), tr("Close window"))));
   }
 
   // A conta do Claude no terminal em foco (a última vista, enquanto a Home está aberta).
@@ -339,12 +339,12 @@ export default class FactorySidebar extends View {
       return v_flex().size_full().items_center().pt(4)
         .child(div().id("factory-open").w(32).h(28).flex_none().flex().items_center().justify_center().rounded(7)
           .text_color(t.muted).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
-          .tooltip("Open sidebar").on_click(open).child(svg(I("sidebar")).size(RAIL_ICON_SIZE)));
+          .tooltip(tr("Open sidebar")).on_click(open).child(svg(I("sidebar")).size(RAIL_ICON_SIZE)));
     }
     return v_flex().size_full().pt(4).gap(1)
-      .child(this.nav(t, "factory-home", I("plus"), "New session", showHome, null, atHome))
-      .when(on("dashboard"), (el) => el.child(this.nav(t, "factory-dashboard", this.m("grid"), "Overview", () => showScreen("dashboard"), null, screen === "dashboard")))
-      .child(this.nav(t, "factory-agents", I("circle-check"), working ? `Agents · ${working} working` : "Agents",
+      .child(this.nav(t, "factory-home", I("plus"), tr("New session"), showHome, null, atHome))
+      .when(on("dashboard"), (el) => el.child(this.nav(t, "factory-dashboard", this.m("grid"), tr("Overview"), () => showScreen("dashboard"), null, screen === "dashboard")))
+      .child(this.nav(t, "factory-agents", I("circle-check"), working ? tr("Agents · {n} working", { n: working }) : tr("Agents"),
         agentsDialog, this.badge(t, needing, true)))
       .when(on("history"), (el) => el.child(this.nav(t, "factory-history", this.m("history"), tr("History"), () => showScreen("history"), null, screen === "history")));
   }
@@ -410,9 +410,9 @@ export default class FactorySidebar extends View {
     const pressedIndex = list.findIndex((space) => space.id === this.pressed);
     const unavailable = new Set(machines().filter((machine) => machine.layout === "unavailable").map((machine) => machine.name));
     return v_flex()
-      .child(this.section(t, "Workstreams", "workstreams", null,
+      .child(this.section(t, tr("Spaces"), "workstreams", null,
         div().id("ws-new").size(20).flex_none().flex().items_center().justify_center().rounded(5)
-          .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("New workstream")
+          .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip(tr("New workstream"))
           .on_click((_e, cx) => { cx.stop_propagation(); run("space.new"); })
           .child(svg(I("plus")).size(13))))
       .children(list.map((space, i) => {
@@ -495,7 +495,7 @@ export default class FactorySidebar extends View {
       .rounded(5)
       .text_color(t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .tooltip("New session: a terminal or an agent")
+      .tooltip(tr("New session: a terminal or an agent"))
       .on_click((_e, cx) => { cx.stop_propagation(); startSession(); })
       .child(svg(I("plus")).size(13));
     const filter = div()
@@ -508,7 +508,7 @@ export default class FactorySidebar extends View {
       .rounded(5)
       .text_color(this.mine ? t.accent : t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .tooltip(this.mine ? `Showing ${shared("names.hidden") === true ? "this workstream" : active?.name ?? "this workstream"}: click for all` : "Showing every workstream: click for this one")
+      .tooltip(this.mine ? tr("Showing {name}: click for all", { name: shared("names.hidden") === true ? tr("this workstream") : active?.name ?? tr("this workstream") }) : tr("Showing every workstream: click for this one"))
       .on_click((_e, cx) => {
         cx.stop_propagation();
         this.mine = !this.mine;
@@ -516,7 +516,7 @@ export default class FactorySidebar extends View {
         cx.notify();
       })
       .child(svg(this.m("filter")).size(13));
-    const rows = [this.section(t, "Sessions", "sessions", null,
+    const rows = [this.section(t, tr("Sessions"), "sessions", null,
       h_flex().flex_none().gap(2).items_center().child(filter).child(newSession))];
 
     const action = (tab, command, icon, label) => div()
@@ -582,8 +582,8 @@ export default class FactorySidebar extends View {
         .when(tab.zoomed, (el) => el.child(div().flex_none().font_family("Geist Mono").text_size(10).text_color(t.dim).child("Z")))
         .when(hovered, (el) => el
           .child(action(tab, tab.settled ? "tab.unsettle" : "tab.settle", I(tab.settled ? "chevron-left" : "archive"),
-            tab.settled ? "Restore this session" : "Settle this session"))
-          .child(action(tab, "tab.close", "mods/pane/close.svg", "Close this session")))
+            tab.settled ? tr("Restore this session") : tr("Settle this session")))
+          .child(action(tab, "tab.close", "mods/pane/close.svg", tr("Close this session"))))
         .when(!hovered, (el) => el.child(div().flex_none().font_family("Geist Mono").text_size(10.5).text_color(t.dim).child(ago(tab.changed_at))));
     };
 
@@ -597,11 +597,11 @@ export default class FactorySidebar extends View {
     for (const group of BUCKETS) {
       const sessions = groups.get(group.id);
       if (!sessions.length) continue;
-      rows.push(this.section(t, group.label, group.id, (cx) => this.fold(group.id, cx), null));
+      rows.push(this.section(t, tr(group.label), group.id, (cx) => this.fold(group.id, cx), null));
       if (!this.folded.has(group.id)) for (const session of sessions) rows.push(line(session, false));
     }
     if (away.length) {
-      rows.push(this.section(t, `Settled · ${away.length}`, "settled", (cx) => this.fold("settled", cx), null));
+      rows.push(this.section(t, tr("Settled · {n}", { n: away.length }), "settled", (cx) => this.fold("settled", cx), null));
       if (!this.folded.has("settled")) for (const x of away) rows.push(line(x, true));
     }
     return v_flex().children(rows);
@@ -620,7 +620,7 @@ export default class FactorySidebar extends View {
       .rounded(6)
       .text_color(t.dim)
       .hover((s) => s.bg(t.hover).text_color(t.foreground))
-      .tooltip("Settings")
+      .tooltip(tr("Settings"))
       .on_click(() => run("app.settings"))
       .child(svg(I("settings")).size(compact ? RAIL_ICON_SIZE : 15))
       .when(Boolean(updates()?.app?.ready), (el) => el.relative().child(div().absolute().top(3).right(3).size(5).rounded_full().bg(t.accent)));
@@ -636,7 +636,7 @@ export default class FactorySidebar extends View {
         .text_size(RAIL_ICON_SIZE)
         .text_color(t.dim)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
-        .tooltip("Show the sidebar")
+        .tooltip(tr("Show the sidebar"))
         .on_click(toggleRail)
         .child("»");
       return v_flex().size_full().items_center().justify_center().gap(2).pb(4)

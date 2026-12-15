@@ -2,6 +2,7 @@
 
 import { View, div, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
+import { tr } from "./i18n.js";
 import { theme, layout, spaces, focused, exec, shared, setShared, run, checking, appHome } from "herdr";
 import * as fs from "fs/promises";
 import * as alias from "./alias.js";
@@ -82,7 +83,7 @@ export default class FactoryGit extends View {
           const branch = (await exec("git", ["branch", "--show-current"], opt)).stdout.trim();
           let pr = null, note = null;
           const provider = pick(config.provider);
-          if (shared("setup.github") === false || !provider) note = "No repository provider connected. The graph still works.";
+          if (shared("setup.github") === false || !provider) note = tr("No repository provider connected. The graph still works.");
           else ({ pr, note } = await provider.currentPr((c, a, o) => exec(c, a, { ...o, on }), cwd));
           const t = theme();
           const g = lanesOf(parseLog(log.stdout));
@@ -99,7 +100,7 @@ export default class FactoryGit extends View {
 
   prCard(t, d, hidden) {
     const box = v_flex().flex_none().mx(12).mt(10).p(12).gap(8).rounded(12).border_1();
-    if (!d.pr) return box.border_color(t.border).bg(t.surface).child(div().text_size(12).text_color(t.muted).child(d.note ?? "No pull request."));
+    if (!d.pr) return box.border_color(t.border).bg(t.surface).child(div().text_size(12).text_color(t.muted).child(d.note ?? tr("No pull request.")));
     const p = d.pr;
     const checks = p.statusCheckRollup ?? [];
     const failed = checks.filter((c) => ["FAILURE", "ERROR", "TIMED_OUT", "CANCELLED"].includes(c.conclusion || c.state)).length;
@@ -111,7 +112,7 @@ export default class FactoryGit extends View {
     const reviewColor = p.reviewDecision === "APPROVED" ? t.done : p.reviewDecision === "CHANGES_REQUESTED" ? t.blocked : t.working;
     const ciColor = failed ? t.blocked : pending ? t.working : t.done;
     return box.id("branch-pr").border_color(soft(t.accent, "40")).bg(soft(t.accent, "0f")).cursor_pointer()
-      .hover((s) => s.bg(soft(t.accent, "1c"))).tooltip("Open on GitHub")
+      .hover((s) => s.bg(soft(t.accent, "1c"))).tooltip(tr("Open on GitHub"))
       .on_click(() => openUrl(p.url))
       .child(h_flex().gap(6).items_center()
         .child(chip(t, `#${p.number}`, t.accent))
@@ -150,19 +151,19 @@ export default class FactoryGit extends View {
     const d = this.data;
     const hidden = shared("names.hidden") === true;
     const folder = (this.where().cwd ?? "").split("/").pop() || "~";
-    const title = !d?.repo ? "Branch" : hidden ? "Branch" : d.branch || "no branch";
+    const title = !d?.repo ? tr("Branch") : hidden ? tr("Branch") : d.branch || tr("no branch");
     const root = v_flex().size_full().min_h(0).bg(t.background).overflow_hidden()
       .child(h_flex().flex_none().h(58).pt(16).pl(14).pr(10).gap(8).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(13).font_semibold().text_color(t.foreground).child(title))
         .child(chip(t, hidden ? alias.project(folder) : folder)));
     const note = (text) => div().m(12).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(12).text_color(t.dim).child(text);
-    if (!d) return root.child(note("Reading the repository…"));
-    if (!d.repo) return root.child(note("The focused terminal's folder is not a Git repository."));
+    if (!d) return root.child(note(tr("Reading the repository…")));
+    if (!d.repo) return root.child(note(tr("The focused terminal's folder is not a Git repository.")));
     return root
       .child(this.prCard(t, d, hidden))
       .child(h_flex().flex_none().h(30).mt(6).px(18).gap(8).items_center()
         .child(div().size(7).flex_none().rounded_full().bg(t.accent))
-        .child(div().text_size(11).font_semibold().text_color(t.foreground).child("GRAPH"))
+        .child(div().text_size(11).font_semibold().text_color(t.foreground).child(tr("GRAPH")))
         .child(div().h(17).px(6).flex().flex_none().items_center().rounded_full().bg(t.raised).text_size(10.5).text_color(t.muted).child(String(d.rows.length))))
       // A caixa do grafo usa o fundo do painel, porque o desenho (SVG) é pintado sobre ele.
       .child(v_flex().flex_1().min_h(0).mx(12).mb(12).py(4).rounded(12).border_1().border_color(t.border).overflow_hidden()

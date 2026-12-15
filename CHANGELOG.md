@@ -2,6 +2,14 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [2.2.0] - 2026-12-15
+
+### Novo
+- **Tradução completa para português**: barra lateral, Worklog (dias da semana e meses), Backlog, Branch, Changes, Files e o painel de Modelo.
+
+### Corrigido
+- **Nova sessão**: o Space escolhido à mão agora vale até a sessão começar, mesmo que você troque a pasta depois.
+
 ## [2.1.1] - 2026-12-15
 
 ### Corrigido

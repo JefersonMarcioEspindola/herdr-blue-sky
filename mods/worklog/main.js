@@ -12,6 +12,7 @@ import { theme, agents, panes, layout, run, shared, nextCommand, watchFolder, ex
 import * as store from "./store.js";
 import * as alias from "./alias.js";
 import { Recorder } from "./recorder.js";
+import { tr } from "./i18n.js";
 import { summarize, model } from "./summary.js";
 
 const ICON = (name) => `mods/worklog/${name}.svg`;
@@ -45,14 +46,14 @@ function parseSummary(text) {
 // The summary as markdown to paste elsewhere: "feito:" and "falta:" lines become list items.
 function summaryMarkdown(label, text) {
   const body = String(text).split("\n").map((line) => line.replace(/^\s*(feito|falta)\s*:/i, "- $1:")).join("\n").trim();
-  return `# Day summary · ${label}\n\n${body}\n`;
+  return `# ${tr("Day summary · {label}", { label })}\n\n${body}\n`;
 }
 
 const find = (n, id) => (n?.id === id ? n : (n?.children ?? []).map((c) => find(c, id)).find(Boolean));
 
 function togglePanel() {
   const panel = find(layout(), "panel"), body = find(layout(), "panel-body");
-  if (!find(body, "worklog")) return notify({ title: "Worklog is not in this layout", body: "This layout has no Worklog panel." });
+  if (!find(body, "worklog")) return notify({ title: tr("Worklog is not in this layout"), body: tr("This layout has no Worklog panel.") });
   if (!panel.hidden && body.active === "worklog") run("layout.hide", { id: "panel" });
   else { run("layout.select", { stack: "panel-body", child: "worklog" }); run("layout.show", { id: "panel" }); }
 }
@@ -74,7 +75,7 @@ export default class Worklog extends View {
     this.summaryShut = null;  // the day whose summary box was folded
     this.copied = null;      // `at` of the summary last copied
     this.handle = cx.focus_handle();
-    this.input = InputState.new({ placeholder: "Name" });
+    this.input = InputState.new({ placeholder: tr("Name") });
     this.input.on("submit", (_e, cx) => this.saveInput(cx));
     this.input.on("change", (_e, cx) => cx.notify());
 
@@ -202,7 +203,7 @@ export default class Worklog extends View {
     cx.notify();
     cx.spawn(async (cx) => {
       try { await summarize(day, entries); this.summaries[day] = await store.readSummary(day); }
-      catch (err) { notify({ title: "Couldn't summarize the day", body: String(err?.message ?? err), level: "error" }); }
+      catch (err) { notify({ title: tr("Couldn't summarize the day"), body: String(err?.message ?? err), level: "error" }); }
       this.summarizing = null;
       cx.notify();
     });
@@ -265,28 +266,28 @@ export default class Worklog extends View {
     const f = this.filter;
     const time = store.TIMES.find((x) => x.id === f.time);
     return h_flex().flex_none().gap(6).items_center()
-      .child(this.pill(t, "wl-f-project", f.project ? this.project(f.project) : "Projects", Boolean(f.project), (_e, cx) => this.openMenu("project", cx), true))
-      .child(this.pill(t, "wl-f-time", f.time === "any" ? "Time" : time.label, f.time !== "any", (_e, cx) => this.openMenu("time", cx), true))
-      .child(this.pill(t, "wl-f-more", "More", Boolean(f.agent || f.kind || f.session), (_e, cx) => this.openMenu("more", cx), true));
+      .child(this.pill(t, "wl-f-project", f.project ? this.project(f.project) : tr("Projects"), Boolean(f.project), (_e, cx) => this.openMenu("project", cx), true))
+      .child(this.pill(t, "wl-f-time", f.time === "any" ? tr("Time") : tr(time.label), f.time !== "any", (_e, cx) => this.openMenu("time", cx), true))
+      .child(this.pill(t, "wl-f-more", tr("More"), Boolean(f.agent || f.kind || f.session), (_e, cx) => this.openMenu("more", cx), true));
   }
 
   filterMenu(t) {
     const f = this.filter;
     if (this.menu === "project") {
-      return this.menuList(t, [{ id: "wl-p-all", label: "All projects", on: !f.project, pick: () => { f.project = null; } },
+      return this.menuList(t, [{ id: "wl-p-all", label: tr("All projects"), on: !f.project, pick: () => { f.project = null; } },
         ...this.seen((e) => [store.projectOf(e), this.project(store.projectOf(e))]).map(([k, label]) => ({ id: `wl-p-${k}`, label, on: f.project === k, pick: () => { f.project = k; } }))]);
     }
     if (this.menu === "time") {
-      return this.menuList(t, store.TIMES.map((x) => ({ id: `wl-t-${x.id}`, label: x.label, on: f.time === x.id, pick: () => { f.time = x.id; } })));
+      return this.menuList(t, store.TIMES.map((x) => ({ id: `wl-t-${x.id}`, label: tr(x.label), on: f.time === x.id, pick: () => { f.time = x.id; } })));
     }
     if (this.menu === "more") {
       return this.menuList(t, [
-        { id: "wl-clear", label: "Clear filters", pick: () => { this.filter = { project: null, time: "any", agent: null, kind: null, session: null }; } },
-        { head: "Agent" },
+        { id: "wl-clear", label: tr("Clear filters"), pick: () => { this.filter = { project: null, time: "any", agent: null, kind: null, session: null }; } },
+        { head: tr("Agent") },
         ...this.seen((e) => [e.agent]).map(([k]) => ({ id: `wl-a-${k}`, label: k, on: f.agent === k, pick: () => { f.agent = f.agent === k ? null : k; } })),
-        { head: "Type" },
-        ...Object.entries(store.KIND_WORDS).map(([k, label]) => ({ id: `wl-k-${k}`, label, on: f.kind === k, pick: () => { f.kind = f.kind === k ? null : k; } })),
-        ...(f.session ? [{ head: "Session" }, { id: "wl-s-off", label: `Only session ${f.session}`, on: true, pick: () => { f.session = null; } }] : []),
+        { head: tr("Type") },
+        ...Object.entries(store.KIND_WORDS).map(([k, label]) => ({ id: `wl-k-${k}`, label: tr(label), on: f.kind === k, pick: () => { f.kind = f.kind === k ? null : k; } })),
+        ...(f.session ? [{ head: tr("Session") }, { id: "wl-s-off", label: tr("Only session {id}", { id: f.session }), on: true, pick: () => { f.session = null; } }] : []),
       ]);
     }
     return null;
@@ -295,11 +296,11 @@ export default class Worklog extends View {
   header(t) {
     return h_flex().flex_none().h(58).pt(16).pl(14).pr(10).gap(4).items_center()
       .child(h_flex().flex_1().min_w(0).gap(8).items_center()
-        .child(div().truncate().text_size(13).font_semibold().text_color(t.foreground).child("Worklog")))
-      .child(this.iconButton(t, "wl-prev", CHEVRON("left"), "Previous day (←)", (_e, cx) => this.step(-1, cx)))
+        .child(div().truncate().text_size(13).font_semibold().text_color(t.foreground).child(tr("Worklog"))))
+      .child(this.iconButton(t, "wl-prev", CHEVRON("left"), tr("Previous day (←)"), (_e, cx) => this.step(-1, cx)))
       .child(div().id("wl-date").px(6).h(24).flex().flex_none().items_center().rounded(6).text_size(12.5).text_color(t.foreground).cursor_pointer()
-        .hover((s) => s.bg(t.hover)).tooltip("Calendar").on_click((_e, cx) => this.openMenu("calendar", cx)).child(store.dayLabel(this.day)))
-      .child(this.iconButton(t, "wl-next", CHEVRON("right"), "Next day (→)", (_e, cx) => this.step(1, cx)));
+        .hover((s) => s.bg(t.hover)).tooltip(tr("Calendar")).on_click((_e, cx) => this.openMenu("calendar", cx)).child(store.dayLabel(this.day)))
+      .child(this.iconButton(t, "wl-next", CHEVRON("right"), tr("Next day (→)"), (_e, cx) => this.step(1, cx)));
   }
 
   dots(t, day, on) {
@@ -314,7 +315,7 @@ export default class Worklog extends View {
       return v_flex().id(`wl-w-${i}`).flex_1().h(50).gap(3).items_center().justify_center().rounded(9)
         .bg(on ? soft(t.accent, "26") : CLEAR).cursor_pointer().hover((s) => s.bg(on ? soft(t.accent, "33") : t.raised))
         .on_click((_e, cx) => this.go(day, cx))
-        .child(div().text_size(9.5).text_color(on ? t.accent : t.dim).child(name))
+        .child(div().text_size(9.5).text_color(on ? t.accent : t.dim).child(tr(name)))
         .child(div().text_size(13.5).font_semibold().text_color(on || day === now ? t.accent : day > now ? t.dim : t.foreground).child(String(Number(day.slice(8)))))
         .child(this.dots(t, day, on));
     }));
@@ -347,9 +348,9 @@ export default class Worklog extends View {
     return v_flex().flex_none().gap(2)
       .child(h_flex().gap(4).items_center()
         .child(div().flex_1().text_size(12.5).font_semibold().text_color(t.foreground).child(store.monthLabel(first)))
-        .child(this.iconButton(t, "wl-m-prev", CHEVRON("left"), "Previous month", (_e, cx) => shift(-1, cx)))
-        .child(this.iconButton(t, "wl-m-next", CHEVRON("right"), "Next month", (_e, cx) => shift(1, cx))))
-      .child(h_flex().children(store.WEEK_LETTERS.map((l) => cell(div().text_size(10).text_color(t.dim).child(l)))))
+        .child(this.iconButton(t, "wl-m-prev", CHEVRON("left"), tr("Previous month"), (_e, cx) => shift(-1, cx)))
+        .child(this.iconButton(t, "wl-m-next", CHEVRON("right"), tr("Next month"), (_e, cx) => shift(1, cx))))
+      .child(h_flex().children(store.WEEK_LETTERS.map((l) => cell(div().text_size(10).text_color(t.dim).child(tr(l))))))
       .children(rows);
   }
 
@@ -365,15 +366,15 @@ export default class Worklog extends View {
     const busy = this.summarizing === this.day;
     return v_flex().id("wl-card").flex_none().p(14).gap(12).rounded(12).bg(t.surface).border_1().border_color(t.border)
       .child(h_flex().items_center()
-        .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child(this.day === store.today() ? "TODAY" : store.dayLabel(this.day).toUpperCase()))
+        .child(div().flex_1().text_size(10.5).font_semibold().text_color(t.dim).child(this.day === store.today() ? tr("TODAY") : store.dayLabel(this.day).toUpperCase()))
         .when(model() !== "off" && (this.days[this.day] ?? []).length > 0, (el) => el.child(div().id("wl-summarize").h(22).px(9).flex().items_center().rounded_full()
           .bg(soft(t.accent)).text_size(11.5).text_color(busy ? t.dim : t.accent).cursor_pointer().hover((s) => s.bg(soft(t.accent, "3a")))
-          .tooltip(`Summarizes the day with ${model() === "auto" ? "the lightest model available" : model().split(":")[1]}. Uses a bit of the account limit.`)
-          .on_click((_e, cx) => { this.summaryShut = null; this.summarizeDay(cx); }).child(busy ? "Summarizing…" : summary ? "Refresh" : "Summarize"))))
+          .tooltip(tr("Summarizes the day with {model}. Uses a bit of the account limit.", { model: model() === "auto" ? tr("the lightest model available") : model().split(":")[1] }))
+          .on_click((_e, cx) => { this.summaryShut = null; this.summarizeDay(cx); }).child(busy ? tr("Summarizing…") : summary ? tr("Refresh") : tr("Summarize")))))
       .child(h_flex().gap(8)
-        .child(this.stat(t, String(sum.entries), sum.entries === 1 ? "entry" : "entries"))
-        .child(this.stat(t, String(sum.projects), sum.projects === 1 ? "project" : "projects"))
-        .child(this.stat(t, sum.entries ? store.duration(sum.active) : "—", "active")));
+        .child(this.stat(t, String(sum.entries), tr(sum.entries === 1 ? "entry" : "entries")))
+        .child(this.stat(t, String(sum.projects), tr(sum.projects === 1 ? "project" : "projects")))
+        .child(this.stat(t, sum.entries ? store.duration(sum.active) : "—", tr("active"))));
   }
 
   summaryItem(t, item, i) {
@@ -381,7 +382,7 @@ export default class Worklog extends View {
     return div().flex().flex_row().flex_none().gap(8)
       .child(div().w(36).flex_none().pt(1).flex().flex_col()
         .child(tone
-          ? div().h(16).flex().items_center().justify_center().rounded(4).bg(soft(tone, "1f")).text_size(9.5).font_semibold().text_color(tone).child(item.tag === "falta" ? "todo" : "done")
+          ? div().h(16).flex().items_center().justify_center().rounded(4).bg(soft(tone, "1f")).text_size(9.5).font_semibold().text_color(tone).child(tr(item.tag === "falta" ? "todo" : "done"))
           : div().h(16).flex().items_center().justify_center().child(div().size(4).rounded_full().bg(t.dim))))
       .child(div().flex_1().min_w(0).text_size(12).line_height(1.45).text_color(t.muted).child(item.text));
   }
@@ -389,8 +390,8 @@ export default class Worklog extends View {
   summaryActions(t, summary) {
     const day = this.day, copied = this.copied === summary.at;
     return h_flex().gap(6).items_center()
-      .when(model() !== "off", (el) => el.child(this.pill(t, "wl-sum-redo", this.summarizing === day ? "Summarizing…" : "Regenerate", false, (_e, cx) => this.summarizeDay(cx))))
-      .child(this.pill(t, "wl-sum-copy", copied ? "Copied" : "Copy MD", copied, (_e, cx) => {
+      .when(model() !== "off", (el) => el.child(this.pill(t, "wl-sum-redo", this.summarizing === day ? tr("Summarizing…") : tr("Regenerate"), false, (_e, cx) => this.summarizeDay(cx))))
+      .child(this.pill(t, "wl-sum-copy", copied ? tr("Copied") : tr("Copy MD"), copied, (_e, cx) => {
         cx.write_to_clipboard(summaryMarkdown(store.dayLabel(day), summary.text));
         this.copied = summary.at;
         cx.notify();
@@ -407,7 +408,7 @@ export default class Worklog extends View {
       .child(h_flex().id("wl-sum-head").h(34).px(12).gap(7).items_center().cursor_pointer()
         .on_click((_e, cx) => { this.summaryShut = shut ? null : this.day; cx.notify(); })
         .child(div().w(3).h(13).flex_none().rounded_full().bg(t.accent))
-        .child(div().flex_1().text_size(11.8).font_semibold().text_color(t.foreground).child("Day summary"))
+        .child(div().flex_1().text_size(11.8).font_semibold().text_color(t.foreground).child(tr("Day summary")))
         .child(div().text_size(10.5).text_color(t.dim).child(store.hhmm(summary.at)))
         .child(svg(CHEVRON(shut ? "right" : "down")).size(12).text_color(t.dim)))
       .when(!shut, (el) => el.child(v_flex().px(12).pb(12).gap(10)
@@ -426,7 +427,7 @@ export default class Worklog extends View {
     const names = [...new Set(list.map((a) => this.project(a.space_name)))].join(", ");
     return h_flex().flex_none().h(30).px(10).gap(8).items_center().rounded(8).bg(soft(t.done, "14")).text_size(11.8)
       .child(div().size(7).flex_none().rounded_full().bg(t.done).loop("opacity", { from: 0.35, to: 1, period: 1400 }))
-      .child(div().flex_none().text_color(t.done).child(`${list.length} working`))
+      .child(div().flex_none().text_color(t.done).child(tr("{n} working", { n: list.length })))
       .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(names));
   }
 
@@ -452,10 +453,10 @@ export default class Worklog extends View {
           .child(h_flex().gap(5).items_center().flex_wrap()
             .child(this.chip(t, this.project(store.projectOf(e)), 120, color))
             .when(Boolean(e.branch), (el) => el.child(this.chip(t, this.branch(e.branch), 90)))
-            .when(Boolean(e.report?.kind), (el) => el.child(this.chip(t, store.KIND_WORDS[e.report.kind] ?? "relato", 80)))
+            .when(Boolean(e.report?.kind), (el) => el.child(this.chip(t, tr(store.KIND_WORDS[e.report.kind] ?? "relato"), 80)))
             .child(div().flex_1())
             .child(div().flex_none().text_size(10.8).text_color(stateColor)
-              .child(live ? `now · ${store.duration(Date.now() - e.start)}` : state === "done" ? store.duration(e.end - e.start) : `${store.STATE_WORDS[state] ?? state} · ${store.duration(e.end - e.start)}`)))));
+              .child(live ? tr("now · {d}", { d: store.duration(Date.now() - e.start) }) : state === "done" ? store.duration(e.end - e.start) : `${tr(store.STATE_WORDS[state] ?? state)} · ${store.duration(e.end - e.start)}`)))));
   }
 
   timeline(t, day) {
@@ -464,8 +465,8 @@ export default class Worklog extends View {
       const hiddenByFilter = store.filtered(this.filter) && (this.days[day] ?? []).length;
       return v_flex().flex_none().py(28).gap(8).items_center()
         .child(svg(ICON("worklog")).size(22).text_color(t.dim))
-        .child(div().text_size(12.5).text_color(t.muted).child(hiddenByFilter ? "Nothing matches these filters" : "Nothing on this day"))
-        .when(!hiddenByFilter, (el) => el.child(div().text_size(11).text_color(t.dim).child("Agent work shows up here.")));
+        .child(div().text_size(12.5).text_color(t.muted).child(tr(hiddenByFilter ? "Nothing matches these filters" : "Nothing on this day")))
+        .when(!hiddenByFilter, (el) => el.child(div().text_size(11).text_color(t.dim).child(tr("Agent work shows up here."))));
     }
     return v_flex().flex_none().children(list.map((e, i) => this.row(t, day, e, i === list.length - 1)));
   }
@@ -484,73 +485,73 @@ export default class Worklog extends View {
     if (!e) return null;
     const state = store.stateOf(e), r = e.report, hidden = this.hidden();
     const alive = e.terminal && panes().some((p) => p.terminal === e.terminal);
-    const range = `${store.hhmm(e.start)} – ${e.end == null ? "now" : store.hhmm(e.end)} · ${store.STATE_WORDS[state] ?? state} · ${store.duration((e.end ?? Date.now()) - e.start)}`;
+    const range = `${store.hhmm(e.start)} – ${e.end == null ? tr("now") : store.hhmm(e.end)} · ${tr(store.STATE_WORDS[state] ?? state)} · ${store.duration((e.end ?? Date.now()) - e.start)}`;
     const mono = (text, i) => div().flex_none().truncate().font_family("Geist Mono").text_size(11).text_color(t.muted).child(text);
     const field = () => div().flex_none().h(32).px(8).flex().items_center().rounded(8).border_1().border_color(t.accent)
       .child(Input.new(this.input).w_full().text_size(13).text_color(t.foreground));
     const files = e.files ?? [], dirty = e.uncommitted ?? [];
     return v_flex().flex_none().gap(8)
       .child(h_flex().items_center().gap(6)
-        .child(this.iconButton(t, "wl-back", CHEVRON("left"), "Back (Esc)", (_ev, cx) => { this.selected = null; this.renaming = null; this.moving = false; cx.notify(); }))
+        .child(this.iconButton(t, "wl-back", CHEVRON("left"), tr("Back (Esc)"), (_ev, cx) => { this.selected = null; this.renaming = null; this.moving = false; cx.notify(); }))
         .child(div().flex_1().text_size(12).text_color(t.dim).child(store.dayLabel(this.selected.day))))
       .child(div().text_size(12).text_color(state === "working" ? t.done : t.muted).child(range))
       .child(this.renaming === e.id ? field()
-        : div().id("wl-title").text_size(17).font_semibold().text_color(t.foreground).cursor_pointer().tooltip("Click to rename; Enter saves")
+        : div().id("wl-title").text_size(17).font_semibold().text_color(t.foreground).cursor_pointer().tooltip(tr("Click to rename; Enter saves"))
           .on_click((_ev, cx) => { if (!hidden) this.startInput(store.titleOf(e), "rename", cx); }).child(this.title(e)))
       .child(h_flex().flex_wrap().gap(4)
         .child(this.chip(t, this.project(store.projectOf(e)), 260))
         .when(Boolean(e.branch), (el) => el.child(this.chip(t, this.branch(e.branch), 260)))
         .child(this.chip(t, e.agent))
-        .when(Boolean(e.terminal), (el) => el.child(this.chip(t, `session ${e.terminal}`)))
-        .children((r?.labels ?? []).map((l) => this.chip(t, hidden ? "label" : l))))
-      .when(Boolean(r?.body) && !hidden, (el) => el.child(this.section(t, "Report"))
+        .when(Boolean(e.terminal), (el) => el.child(this.chip(t, tr("session {id}", { id: e.terminal }))))
+        .children((r?.labels ?? []).map((l) => this.chip(t, hidden ? tr("label") : l))))
+      .when(Boolean(r?.body) && !hidden, (el) => el.child(this.section(t, tr("Report")))
         .child(div().text_size(12.5).text_color(t.foreground).child(TextView.markdown(`wl-body-${e.id}-${r.at}`, r.body).raw_html(false))))
-      .when(Boolean(r?.next?.length) && !hidden, (el) => el.child(this.section(t, "To do"))
+      .when(Boolean(r?.next?.length) && !hidden, (el) => el.child(this.section(t, tr("To do")))
         .children(r.next.map((n) => div().text_size(12.5).text_color(t.working).child(`• ${n}`))))
-      .when(Boolean(r?.links?.length) && !hidden, (el) => el.child(this.section(t, "Links"))
+      .when(Boolean(r?.links?.length) && !hidden, (el) => el.child(this.section(t, tr("Links")))
         .children(r.links.map((url, i) => div().id(`wl-l-${i}`).truncate().text_size(12).text_color(t.accent).cursor_pointer()
           .on_click((_ev, cx) => { if (/^https?:\/\//.test(url)) cx.spawn(async () => { await exec("open", [url]); }); }).child(url))))
-      .when(Boolean(e.commits?.length) && !hidden, (el) => el.child(this.section(t, `Commits (${e.commits.length})`))
+      .when(Boolean(e.commits?.length) && !hidden, (el) => el.child(this.section(t, tr("Commits ({n})", { n: e.commits.length })))
         .children(e.commits.map((c, i) => mono(`${c.hash}  ${c.subject}`, i))))
-      .when(files.length > 0 && !hidden, (el) => el.child(this.section(t, `Files in commits (${files.length})`)).children(files.slice(0, 20).map(mono)))
-      .when(dirty.length > 0 && !hidden, (el) => el.child(this.section(t, `Uncommitted at the end (${dirty.length})`)).children(dirty.slice(0, 20).map(mono)))
-      .when(Boolean(e.cwd) && !hidden, (el) => el.child(this.section(t, "Folder")).child(mono(e.cwd.replace(home(), "~"))))
+      .when(files.length > 0 && !hidden, (el) => el.child(this.section(t, tr("Files in commits ({n})", { n: files.length }))).children(files.slice(0, 20).map(mono)))
+      .when(dirty.length > 0 && !hidden, (el) => el.child(this.section(t, tr("Uncommitted at the end ({n})", { n: dirty.length }))).children(dirty.slice(0, 20).map(mono)))
+      .when(Boolean(e.cwd) && !hidden, (el) => el.child(this.section(t, tr("Folder"))).child(mono(e.cwd.replace(home(), "~"))))
       .child(div().h(4))
-      .when(Boolean(alive), (el) => el.child(this.button(t, "wl-goto", "Go to agent", () => {
+      .when(Boolean(alive), (el) => el.child(this.button(t, "wl-goto", tr("Go to agent"), () => {
         run("pane.focus", { terminal: e.terminal });
         if (find(layout(), "main-stack")) run("layout.select", { stack: "main-stack", child: "main" });
       })))
-      .when(Boolean(e.terminal), (el) => el.child(this.button(t, "wl-session", "Show only this session", (_ev, cx) => { this.filter.session = e.terminal; this.selected = null; cx.notify(); })))
-      .when(this.moving, (el) => el.child(this.section(t, "Move to project (Enter saves)")).child(field()))
-      .when(!this.moving && !hidden, (el) => el.child(this.button(t, "wl-move", "Move to another project", (_ev, cx) => this.startInput(store.projectOf(e), "move", cx))));
+      .when(Boolean(e.terminal), (el) => el.child(this.button(t, "wl-session", tr("Show only this session"), (_ev, cx) => { this.filter.session = e.terminal; this.selected = null; cx.notify(); })))
+      .when(this.moving, (el) => el.child(this.section(t, tr("Move to project (Enter saves)"))).child(field()))
+      .when(!this.moving && !hidden, (el) => el.child(this.button(t, "wl-move", tr("Move to another project"), (_ev, cx) => this.startInput(store.projectOf(e), "move", cx))));
   }
 
   guide(t) {
     const hidden = this.hidden();
     const cli = `${hidden ? "~/…" : `${appHome().replace(home(), "~")}`}/mods/worklog`;
     const text = [
-      "### Where entries come from",
-      "- **Captured:** each stretch of agent work in Herdr becomes an entry, with git commits and files.",
-      "- **Reported:** the agent says what it did and what is left, with the `report` tool.",
+      tr("### Where entries come from"),
+      tr("- **Captured:** each stretch of agent work in Herdr becomes an entry, with git commits and files."),
+      tr("- **Reported:** the agent says what it did and what is left, with the `report` tool."),
       "",
-      "### Finding work",
-      "- Pick a day in the week, or click the date for the calendar.",
-      "- Filter by project and time and, under More, by agent, type or session.",
-      "- Click an entry for details; click its title to rename it.",
+      tr("### Finding work"),
+      tr("- Pick a day in the week, or click the date for the calendar."),
+      tr("- Filter by project and time and, under More, by agent, type or session."),
+      tr("- Click an entry for details; click its title to rename it."),
       "",
-      "### Keys",
-      "← → previous and next day · T today · Esc back",
+      tr("### Keys"),
+      tr("← → previous and next day · T today · Esc back"),
       "",
-      "### Turn on reports (once)",
+      tr("### Turn on reports (once)"),
       "```",
       `claude mcp add --scope user worklog -- python3 -I ${cli}/report.py`,
       "```",
-      "To have agents report on their own, paste `AGENTS.md` (in this mod's folder) into your CLAUDE.md.",
+      tr("To have agents report on their own, paste `AGENTS.md` (in this mod's folder) into your CLAUDE.md."),
     ].join("\n");
     return v_flex().flex_none().gap(8)
       .child(h_flex().items_center().gap(6)
-        .child(this.iconButton(t, "wl-guide-back", CHEVRON("left"), "Back (Esc)", (_e, cx) => { this.page = "log"; cx.notify(); }))
-        .child(div().text_size(13).font_semibold().text_color(t.foreground).child("Guide")))
+        .child(this.iconButton(t, "wl-guide-back", CHEVRON("left"), tr("Back (Esc)"), (_e, cx) => { this.page = "log"; cx.notify(); }))
+        .child(div().text_size(13).font_semibold().text_color(t.foreground).child(tr("Guide"))))
       .child(div().text_size(12.5).text_color(t.foreground).child(TextView.markdown("wl-guide", text).raw_html(false).selectable(true)));
   }
 
@@ -581,9 +582,9 @@ export default class Worklog extends View {
     const n = this.recorder.days.get(store.today())?.data.entries.length ?? 0;
     return h_flex().id("wl-chip").size_full().px(10).gap(6).items_center().justify_end().bg(t.chrome).border_t(1).border_color(t.border)
       .text_size(11.8).text_color(t.muted).cursor_pointer().hover((s) => s.text_color(t.foreground))
-      .tooltip("Worklog: what the agents did today").on_click(() => togglePanel())
+      .tooltip(tr("Worklog: what the agents did today")).on_click(() => togglePanel())
       .child(svg(ICON("worklog")).size(13))
-      .child(`${n} today`);
+      .child(tr("{n} today", { n }));
   }
 
   render() {

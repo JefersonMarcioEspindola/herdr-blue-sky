@@ -157,13 +157,14 @@ export default class FactoryHome extends View {
     }
   }
 
-  // Em qual Space a sessão entra: o escolhido à mão (vale só para aquela pasta), senão o do projeto
+  // Em qual Space a sessão entra: o escolhido à mão (vale até a sessão começar), senão o do projeto
   // da pasta. Pasta escolhida sem Space correspondente vira um Space novo; sem escolha, o atual.
   destination(space, target) {
     if (target) return { space };
     const folder = this.folderFor(space, target) || "";
     const manual = shared("factory.space");
-    if (manual && manual.folder === folder) {
+    // A escolha feita à mão vale até a sessão começar, mesmo que a pasta mude depois.
+    if (manual) {
       if (manual.fresh) return { space: null };
       const chosen = spaces().find((s) => s.id === manual.id);
       if (chosen) return { space: chosen };

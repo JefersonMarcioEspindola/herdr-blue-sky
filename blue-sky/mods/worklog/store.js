@@ -9,6 +9,7 @@
 
 import { appHome, readTextFile } from "herdr";
 import * as fs from "fs/promises";
+import { tr, lang } from "./i18n.js";
 
 export const dir = () => `${appHome()}/worklog`;
 export const inbox = () => `${dir()}/inbox`;
@@ -31,8 +32,8 @@ export const WEEK_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export const dayLabel = (key) => { const d = new Date(parseDay(key)); return `${WEEKDAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`; };
-export const monthLabel = (key) => { const d = new Date(parseDay(key)); return `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`; };
+export const dayLabel = (key) => { const d = new Date(parseDay(key)); return `${tr(WEEKDAYS[d.getDay()])}, ${lang() === "pt" ? `${d.getDate()} ${tr(MONTHS[d.getMonth()])}` : `${MONTHS[d.getMonth()]} ${d.getDate()}`}`; };
+export const monthLabel = (key) => { const d = new Date(parseDay(key)); return `${lang() === "pt" && d.getMonth() === 4 ? "Maio" : tr(MONTHS_LONG[d.getMonth()])} ${d.getFullYear()}`; };
 
 export function duration(ms) {
   const m = Math.round(ms / 60000);

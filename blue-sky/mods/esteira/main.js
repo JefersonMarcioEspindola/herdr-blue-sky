@@ -13,6 +13,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, TextView, Scrollbar } from "gpui-base";
+import { tr } from "./i18n.js";
 import { exec, spaces, agents, panes, focused, theme, shared, setShared, nextCommand, window, home, checking, props } from "herdr";
 import * as alias from "./alias.js";
 import config from "./config.js";
@@ -102,7 +103,7 @@ async function repoDir(cwd) {
   const r = await exec("sh", ["-c", 'for d in "$1"/*/; do [ -d "${d}.git" ] && echo "${d%/}"; done', "sh", cwd], { timeout: 8000 }).catch(() => null);
   const list = (r?.stdout ?? "").split("\n").filter(Boolean);
   if (list.length === 1) return { dir: list[0] };
-  if (list.length > 1) return { error: `This folder holds ${list.length} repositories. Open a terminal inside one of them.` };
+  if (list.length > 1) return { error: tr("This folder holds {n} repositories. Open a terminal inside one of them.", { n: list.length }) };
   return { dir: cwd };
 }
 
@@ -268,13 +269,13 @@ export default class Esteira extends View {
     const head = (name) => h_flex().h(58).pt(16).flex_none().pl(14).pr(10).gap(8).items_center()
       .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(13).text_color(t.foreground).child(name))
       .child(div().id("esteira-refresh").size(26).flex_none().flex().items_center().justify_center().rounded(6).text_color(t.dim)
-        .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Refresh")
+        .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip(tr("Refresh"))
         .on_click((_e, cx) => this.refresh(cx)).child(loading ? "…" : "↻"));
     const note = (text) => div().m(12).px(12).py(10).rounded(9).border_1().border_color(t.border).text_size(12).text_color(t.dim).child(text);
 
-    if (on) return shell(head("Backlog"), note("Backlog reads GitHub from this machine. This Space is on another one."));
-    if (!cwd && !isDemo) return shell(head("Backlog"), note("Open a Space to see the repository's queue."));
-    if (!data) return shell(head("Backlog"), note(entry?.error ?? "Loading…"));
+    if (on) return shell(head(tr("Backlog")), note(tr("Backlog reads GitHub from this machine. This Space is on another one.")));
+    if (!cwd && !isDemo) return shell(head(tr("Backlog")), note(tr("Open a Space to see the repository's queue.")));
+    if (!data) return shell(head(tr("Backlog")), note(entry?.error ?? tr("Loading…")));
 
     const name = hidden ? alias.project(data.repo.name) : data.repo.name;
     const label = (s) => (hidden ? alias.title(s) : s);
@@ -294,7 +295,7 @@ export default class Esteira extends View {
     const stateText = { blocked: "needs you", done: "finished", working: "building", idle: "idle" }[agent?.status ?? "idle"];
     const stateColor = t[agent?.status] ?? t.dim;
     const tip = (el, issue) => (!hidden && issue.body?.trim() ? el.tooltip(preview(issue.body)) : el);
-    // How far the issue's "Done when" list is: checked boxes over all boxes.
+    // How far the issue's tr("Done when") list is: checked boxes over all boxes.
     const progress = (body) => {
       const boxes = String(body ?? "").match(/^\s*[-*]\s+\[[ xX]\]/gm) ?? [];
       return { done: boxes.filter((b) => /[xX]/.test(b)).length, total: boxes.length };
@@ -321,7 +322,7 @@ export default class Esteira extends View {
           .child(div().flex_1())
           .child(div().flex_none().text_size(10.8).text_color(t.dim).child(ago(issue.updatedAt)))
           .child(div().id(`open-${issue.number}`).size(20).flex().flex_none().items_center().justify_center().rounded(5).text_size(13).text_color(t.muted)
-            .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip("Open on GitHub").on_click(open(issue.url)).child("↗")))
+            .cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground)).tooltip(tr("Open on GitHub")).on_click(open(issue.url)).child("↗")))
         .child(div().text_size(13.5).font_semibold().line_height(1.4).text_color(t.foreground).child(label(issue.title)))
         .when(prog.total > 0, (el) => el.child(h_flex().gap(8).items_center()
           .child(div().flex_1().h(5).rounded_full().bg(t.raised).overflow_hidden()
@@ -374,14 +375,14 @@ export default class Esteira extends View {
       v_flex().id("esteira-list").flex_1().min_h(0).px(12).pb(12).overflow_y_scrollbar()
         .child(stats)
         .child(this.section(t, "now", "NOW", now.length, t.accent))
-        .children(this.closed.has("now") ? [] : now.length ? now.map(card) : [empty(`Nothing in progress. Add the ${LABEL} label to an issue.`)])
-        .when(review.length > 0, (el) => el.child(this.section(t, "review", "IN REVIEW", review.length, t.working))
+        .children(this.closed.has("now") ? [] : now.length ? now.map(card) : [empty(tr("Nothing in progress. Add the {label} label to an issue.", { label: LABEL }))])
+        .when(review.length > 0, (el) => el.child(this.section(t, "review", tr("IN REVIEW"), review.length, t.working))
           .children(this.closed.has("review") ? [] : review.map((pr) => delivered(pr, true))))
-        .child(this.section(t, "queue", "QUEUE", queue.length, t.muted))
+        .child(this.section(t, "queue", tr("QUEUE"), queue.length, t.muted))
         .child(this.closed.has("queue") ? div()
           : queue.length <= 8
             // Short or empty: just the rows, no scroll box, so nothing reserves height.
-            ? v_flex().flex_none().children(queue.length ? queue.map(row) : [empty("Queue is empty.")])
+            ? v_flex().flex_none().children(queue.length ? queue.map(row) : [empty(tr("Queue is empty."))])
           // The box has a set height and the list fills it with a plain overflow scroll, like CSS `overflow: auto`.
           // (overflow_y_scrollbar() wraps the element and never passed its max height on, so nothing scrolled.)
           // The wheel stops at the box, so the panel behind it stays still.
@@ -391,8 +392,8 @@ export default class Esteira extends View {
             .child(v_flex().absolute().left_0().right(10).bottom_0().h(40).children(
               Array.from({ length: 10 }, (_v, i) => div().h(4).w_full().bg(`${t.background}${Math.round((i / 9) * 235).toString(16).padStart(2, "0")}`))))
             .child(Scrollbar.vertical("queue-scroll").mode("always").absolute().inset_0()))
-        .child(this.section(t, "done", "SHIPPED", done.length, t.done))
-        .children(this.closed.has("done") ? [] : done.length ? shownDone.map((pr) => delivered(pr)) : [empty("No merged PRs yet.")])
+        .child(this.section(t, "done", tr("SHIPPED"), done.length, t.done))
+        .children(this.closed.has("done") ? [] : done.length ? shownDone.map((pr) => delivered(pr)) : [empty(tr("No merged PRs yet."))])
         .when(done.length > SHOWN && !this.closed.has("done"), (el) => el.child(div().id("esteira-more").py(8).text_center().text_size(11.5).text_color(t.dim).cursor_pointer()
           .hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => { this.more = !this.more; cx.notify(); })
           .child(this.more ? "show less" : "show more"))),

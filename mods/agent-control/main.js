@@ -10,6 +10,7 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
+import { tr } from "./i18n.js";
 import { exec, focused, theme, shared, setShared, window, home, checking, props } from "herdr";
 import config from "./config.js";
 const ACCOUNTS = Array.isArray(config.accounts) && config.accounts.length ? config.accounts : [{ id: "pessoal", name: "Personal", dir: null }];
@@ -105,7 +106,7 @@ export default class AgentControl extends View {
         const cur = shared(`agent.${a.address}`) ?? {};
         setShared(`agent.${a.address}`, { ...cur, ...label });
         this.msg = `Sent: ${text}`;
-      } else this.msg = "Couldn't send: the agent is busy or the terminal did not answer.";
+      } else this.msg = tr("Couldn't send: the agent is busy or the terminal did not answer.");
       cx.notify();
       this.refresh(cx);
     });
@@ -141,14 +142,14 @@ export default class AgentControl extends View {
 
     if (!this.loaded) {
       const track = 180, seg = 64;
-      return shell(head("Agent", null), v_flex().id("agent-loading").when(popup, (el) => el.h(412)).when(!popup, (el) => el.flex_1()).items_center().justify_center()
+      return shell(head(tr("Agent"), null), v_flex().id("agent-loading").when(popup, (el) => el.h(412)).when(!popup, (el) => el.flex_1()).items_center().justify_center()
         .child(div().w(track).h(4).rounded(2).bg(t.border).overflow_hidden()
           .child(div().w(seg).h(4).rounded(2).bg(t.accent).ml(Math.round((track + seg) * this.phase - seg)))));
     }
     const a = this.agent;
-    if (!a) return shell(head("Agent"), note("Focus a terminal running an agent (Claude Code or Antigravity)."));
+    if (!a) return shell(head(tr("Agent")), note(tr("Focus a terminal running an agent (Claude Code or Antigravity).")));
     const claude = a.kind === "claude-code", agy = a.kind === "antigravity";
-    if (!claude && !agy) return shell(head("Agent"), note("This terminal runs no known agent."));
+    if (!claude && !agy) return shell(head(tr("Agent")), note(tr("This terminal runs no known agent.")));
 
     const idle = a.status === "idle" || a.status === "done";
     const mine = { ...(shared(`agent.${a.address}`) ?? {}) };
@@ -159,21 +160,21 @@ export default class AgentControl extends View {
     const wrap = (...c) => h_flex().gap(6).px(4).pb(2).flex_wrap().children(c);
 
     const w = claude ? this.who : null;
-    const who = !w ? null : shared("names.hidden") === true ? "Account hidden" : `${w.name} · ${w.email ?? "no e-mail login"}`;
+    const who = !w ? null : shared("names.hidden") === true ? tr("Account hidden") : `${w.name} · ${w.email ?? "no e-mail login"}`;
     const body = v_flex().id("agent-body").when(popup, (el) => el.h(who ? 400 : 412)).when(!popup, (el) => el.flex_1().min_h(0)).px(12).pb(10).overflow_y_scrollbar().mode("always")
-      .child(this.section(t, "MODEL"))
+      .child(this.section(t, tr("MODEL")))
       .child(claude
         ? wrap(...MODELS.map(([id, name]) => this.chip(t, `m-${id}`, name, curModel.includes(id), idle, (_e, cx) => this.send(`/model ${id}`, { model: id }, cx))))
         : wrap(...["Neon", "Carbon", "Hydrogen"].map((n) => this.chip(t, `m-${n}`, n, (this.agyModel ?? "").includes(n), false, null))))
-      .child(this.section(t, "EFFORT"))
+      .child(this.section(t, tr("EFFORT")))
       .child(this.effortBar(t, mine.effort, idle && claude))
       .when(Boolean(fx), (el) => el.child(h_flex().px(4).pt(10).gap(8).items_center()
         .child(v_flex().flex_1().min_w(0).gap(2)
           .child(div().text_size(12.5).text_color(t.foreground).child("effortless"))
-          .child(div().text_size(11).text_color(t.muted).child(fx?.auto ? "Picks the effort for each prompt" : "Off: the effort is yours")))
-        .child(this.chip(t, "fx-auto", fx?.auto ? "Auto on" : "Auto off", fx?.auto === true, idle, (_e, cx) => this.send("/effortless auto", {}, cx)))))
-      .when(agy, (el) => el.child(note("Antigravity: shows the current model and effort only. To change them, type /model inside it.")))
-      .when(!idle && claude, (el) => el.child(note("Working… the buttons come back when it is idle.")))
+          .child(div().text_size(11).text_color(t.muted).child(fx?.auto ? tr("Picks the effort for each prompt") : tr("Off: the effort is yours"))))
+        .child(this.chip(t, "fx-auto", fx?.auto ? tr("Auto on") : tr("Auto off"), fx?.auto === true, idle, (_e, cx) => this.send("/effortless auto", {}, cx)))))
+      .when(agy, (el) => el.child(note(tr("Antigravity: shows the current model and effort only. To change them, type /model inside it."))))
+      .when(!idle && claude, (el) => el.child(note(tr("Working… the buttons come back when it is idle."))))
       .when(Boolean(this.msg), (el) => el.child(div().px(4).pt(8).text_size(12).text_color(t.foreground).child(this.msg)));
 
     const lim = shared("agent.limits");
@@ -181,39 +182,39 @@ export default class AgentControl extends View {
       const bar = Math.max(20, this.width - 24 - 8);
       const win = (label, w) => !w ? null : v_flex().gap(5).child(h_flex().justify_between()
         .child(div().text_color(t.foreground).child(label))
-        .child(div().text_color(t.foreground).child(`${Math.round(w.pct)}% · resets in ${until(w.resets)}`)))
+        .child(div().text_color(t.foreground).child(tr("{n}% · resets in {t}", { n: Math.round(w.pct), t: until(w.resets) }))))
         .child(div().w(bar).h(6).rounded(3).bg(t.border).child(div().w(Math.max(4, Math.round((bar * w.pct) / 100))).h(6).rounded(3).bg(w.pct >= 90 ? t.blocked : w.pct >= 70 ? t.working : t.accent)));
       body.child(this.section(t, `PLAN LIMITS${lim.plan ? ` (${lim.plan})` : ""}`))
-        .child(v_flex().gap(10).px(4).children([win("5h window", lim.five_hour), win("Week", lim.seven_day)].filter(Boolean)));
+        .child(v_flex().gap(10).px(4).children([win(tr("5h window"), lim.five_hour), win(tr("Week"), lim.seven_day)].filter(Boolean)));
     }
     if (claude) {
       const u = this.usage;
-      body.child(this.section(t, "SESSION USAGE"));
-      if (!u || u.empty) body.child(note("No session usage yet for this terminal."));
+      body.child(this.section(t, tr("SESSION USAGE")));
+      if (!u || u.empty) body.child(note(tr("No session usage yet for this terminal.")));
       else {
         const size = windowOf(u.model, u.context);
         const pct = Math.min(100, Math.round((u.context / size) * 100));
         const bar = Math.max(20, this.width - 24 - 8);
         body.child(v_flex().gap(6).px(4)
-          .child(h_flex().justify_between().child(div().text_color(t.foreground).child("Context")).child(div().text_color(t.foreground).child(`${k(u.context)} / ${k(size)} · ${pct}%`)))
+          .child(h_flex().justify_between().child(div().text_color(t.foreground).child(tr("Context"))).child(div().text_color(t.foreground).child(`${k(u.context)} / ${k(size)} · ${pct}%`)))
           .child(div().w(bar).h(6).rounded(3).bg(t.border).child(div().w(Math.max(4, Math.round((bar * pct) / 100))).h(6).rounded(3).bg(pct > 85 ? t.blocked : pct > 60 ? t.working : t.accent)))
-          .child(this.row(t, "Model in use", pretty(u.model)))
-          .child(this.row(t, "Replies", String(u.turns)))
-          .child(this.row(t, "Input", k(u.total.input)))
-          .child(this.row(t, "Output", k(u.total.output)))
-          .child(this.row(t, "Cache read", k(u.total.cache_read)))
-          .child(this.row(t, "Cache write", k(u.total.cache_write))));
+          .child(this.row(t, tr("Model in use"), pretty(u.model)))
+          .child(this.row(t, tr("Replies"), String(u.turns)))
+          .child(this.row(t, tr("Input"), k(u.total.input)))
+          .child(this.row(t, tr("Output"), k(u.total.output)))
+          .child(this.row(t, tr("Cache read"), k(u.total.cache_read)))
+          .child(this.row(t, tr("Cache write"), k(u.total.cache_write))));
       }
     } else {
       const c = this.agyCtx;
       if (c) {
         const pct = Math.min(100, Math.round((c.used / c.limit) * 100));
         const bar = Math.max(20, this.width - 24 - 8);
-        body.child(this.section(t, "SESSION USAGE"))
+        body.child(this.section(t, tr("SESSION USAGE")))
           .child(v_flex().gap(6).px(4)
-            .child(h_flex().justify_between().child(div().text_color(t.foreground).child("Context")).child(div().text_color(t.foreground).child(`${k(c.used)} / ${k(c.limit)} · ${pct}%`)))
+            .child(h_flex().justify_between().child(div().text_color(t.foreground).child(tr("Context"))).child(div().text_color(t.foreground).child(`${k(c.used)} / ${k(c.limit)} · ${pct}%`)))
             .child(div().w(bar).h(6).rounded(3).bg(t.border).child(div().w(Math.max(4, Math.round((bar * pct) / 100))).h(6).rounded(3).bg(pct > 85 ? t.blocked : pct > 60 ? t.working : t.accent)))
-            .child(this.row(t, "Model calls", String(c.calls))));
+            .child(this.row(t, tr("Model calls"), String(c.calls))));
       }
       // The model's group: Gemini models share one pair of limits, Claude and GPT another.
       const grp = (this.agyModel ?? "").match(/gemini|neon|carbon|hydrogen/i) ? "Gemini" : "Claude and GPT";
@@ -221,19 +222,19 @@ export default class AgentControl extends View {
       if (lim.length) {
         const left = (kind) => lim.find((l) => l.kind === kind);
         const meter = (label, l) => l && v_flex().gap(4).px(4)
-          .child(h_flex().justify_between().child(div().text_color(t.foreground).child(label)).child(div().text_color(t.foreground).child(`${l.left}% left`)))
+          .child(h_flex().justify_between().child(div().text_color(t.foreground).child(label)).child(div().text_color(t.foreground).child(tr("{n}% left", { n: l.left }))))
           .child(div().w(Math.max(20, this.width - 32)).h(6).rounded(3).bg(t.border).child(div().w(Math.max(l.left ? 4 : 0, Math.round(((this.width - 32) * l.left) / 100))).h(6).rounded(3).bg(l.left < 15 ? t.blocked : l.left < 40 ? t.working : t.accent)));
         body.child(this.section(t, `LIMITS · ${grp.toUpperCase()}`))
           .child(meter("5 hours", left("5h")))
-          .child(meter("Week", left("week")));
+          .child(meter(tr("Week"), left("week")));
       }
-      body.child(this.section(t, "LAST REPLY"));
+      body.child(this.section(t, tr("LAST REPLY")));
       const u = this.agyUse;
-      if (!u) body.child(note("No reply in this session yet."));
+      if (!u) body.child(note(tr("No reply in this session yet.")));
       else body.child(v_flex().gap(6).px(4)
-        .children(u.input ? [this.row(t, "Input", u.input), this.row(t, "Output", u.output)] : [])
-        .children(u.thinking ? [this.row(t, "Thinking", u.seconds ? `${u.thinking} tokens · ${u.seconds}` : u.thinking)] : []))
-        .child(note("Antigravity only shows the last turn's usage, not the session total."));
+        .children(u.input ? [this.row(t, tr("Input"), u.input), this.row(t, tr("Output"), u.output)] : [])
+        .children(u.thinking ? [this.row(t, tr("Thinking"), u.seconds ? `${u.thinking} tokens · ${u.seconds}` : u.thinking)] : []))
+        .child(note(tr("Antigravity only shows the last turn's usage, not the session total.")));
     }
 
     return shell(head(claude ? "Claude Code" : "Antigravity", a.status, who), body);

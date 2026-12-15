@@ -1,5 +1,6 @@
 import { View, div, image, svg } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import { tr } from "./i18n.js";
 import { theme, run, props, window, shared, setShared, updates, layout, openOverlay } from "herdr";
 
 function find(node, id) {
@@ -46,7 +47,7 @@ export default class WorkspaceChrome extends View {
       return v_flex().size_full().bg(t.chrome).px(8).pt(4).pb(8).text_size(13)
         .when(collapsed, el => el.px(0).items_center())
         .child(row("bluesky-settings", "layers", "Blue Sky", false, () => openOverlay({ mod: "blue-sky", kind: "dialog", width: 820, height: 640, props: { popup: true } })))
-        .child(row("settings", "settings", "Settings", false, () => run("app.settings"))
+        .child(row("settings", "settings", tr("Settings"), false, () => run("app.settings"))
           .when(Boolean(app.ready || (app.available && !(mode === "auto" && app.downloading))), el => el.child(collapsed ? dot.absolute().top(5).right(6) : dot)));
     }
     return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
