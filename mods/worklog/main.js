@@ -78,7 +78,7 @@ export default class Worklog extends View {
     this.input.on("submit", (_e, cx) => this.saveInput(cx));
     this.input.on("change", (_e, cx) => cx.notify());
 
-    if (this.part === "status") {
+    if (this.part === "status" || this.part === "recorder") {
       this.recorder = new Recorder();
       if (checking()) return;
       cx.spawn(async (cx) => { await this.recorder.start(cx); cx.notify(); });
@@ -588,6 +588,7 @@ export default class Worklog extends View {
 
   render() {
     const t = theme();
+    if (this.part === "recorder") return div();
     if (this.part === "status") return this.chipBar(t);
     return this.panel(t);
   }

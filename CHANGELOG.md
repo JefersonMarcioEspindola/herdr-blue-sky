@@ -2,6 +2,11 @@
 
 As versões seguem [versionamento semântico](https://semver.org/lang/pt-BR/): `maior.menor.correção`.
 
+## [2.1.1] - 2026-12-15
+
+### Corrigido
+- **Worklog parava de gravar** sem o rodapé de status no layout. Agora o layout traz um gravador invisível e o registro do dia continua mesmo sem o chip.
+
 ## [2.1.0] - 2026-12-13
 
 ### Novo

@@ -250,6 +250,17 @@
       "align": "end"
     },
     {
+      "id": "worklog-recorder",
+      "content": {
+        "mod": "worklog",
+        "props": {
+          "part": "recorder"
+        }
+      },
+      "edge": "bottom",
+      "align": "end"
+    },
+    {
       "id": "setup",
       "content": {
         "mod": "setup"
